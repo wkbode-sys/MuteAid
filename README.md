@@ -4,6 +4,14 @@
 
 No subscriptions, no time limits, no ads, no accounts, and zero data collection.
 
+## Screenshots
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="22%" alt="Tap-to-Talk Speak Screen" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="22%" alt="Saved Phrases" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="22%" alt="Show Large Mode" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="22%" alt="Write and Draw Pad" />
+</p>
+
 ## Features
 - **Tap-to-Talk & Adaptive Word Predictions**: Dynamic scrollable next-word suggestions that learn your phrasing privately on your device, with optional visual cues and word dividers.
 - **Situational Contexts**: 1-tap switching between *Everyday*, *Home*, *Medical*, *Food & Drink*, *Shopping*, *Urgent*, *Feelings*, and *Work*.
