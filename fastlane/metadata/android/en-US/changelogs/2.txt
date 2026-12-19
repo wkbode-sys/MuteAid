@@ -1,0 +1,4 @@
+- Fixed UTF-8 emoji rendering in context tabs and prediction tiles
+- Added a dedicated Faith phrases category (Praise God, Read your Bible, Go to church, Let's pray about that, and more)
+- Added a Faith prediction context for faster faith-related sentence building
+- Prioritized HD voices at the top of the voice picker

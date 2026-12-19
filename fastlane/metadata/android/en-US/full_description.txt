@@ -1,0 +1,13 @@
+MuteAid is a completely free, ad-free, offline-capable text-to-speech (AAC) app designed for teens and adults who have lost their voice or have trouble speaking.
+
+No subscriptions, no time limits, no accounts, and no tracking.
+
+Key Features:
+• Tap-to-Talk with Adaptive Word Predictions: Build sentences quickly with scrollable next-word suggestions that learn your phrasing privately on your device.
+• Situational Contexts: Switch between Everyday, Home, Medical, Food & Drink, Shopping, Urgent, Feelings, and Work to prioritize helpful words instantly.
+• Saved Phrases & Sentence Starters: Store your go-to phrases in custom categories, including incomplete starters (like "I would like...") that open ready to finish with predictions.
+• Attention Alert: A one-tap chime with optional flashlight blink to get someone's attention in noisy environments.
+• Show Large Mode: Display your message in giant high-contrast text with a 180-degree screen flip for showing someone across a table or counter.
+• Write & Draw Pad: Full-screen finger canvas for quick handwritten notes or sketches.
+• Recent History: Tap any recent sentence to repeat it immediately.
+• Natural Android Voices & Accessibility: Use any voice installed on your phone, adjust speed and pitch, enable Large Print, Word Dividers, Dark Mode, Speak-as-you-type modes, and Custom Vocabulary.

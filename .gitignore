@@ -1,0 +1,24 @@
+# Gradle & Build Outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local Environment & IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Private Release Signing Secrets (NEVER COMMIT THESE!)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem

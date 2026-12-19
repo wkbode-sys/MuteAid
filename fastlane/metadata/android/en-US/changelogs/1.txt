@@ -1,0 +1,7 @@
+Initial public release of MuteAid:
+- Adaptive tap-to-talk word predictions with on-device learning
+- Situational contexts (Everyday, Home, Medical, Food & Drink, Shopping, Urgent, Feelings, Work)
+- Customizable Saved Phrases and incomplete sentence starters
+- Attention Alert (chime + optional flashlight blink)
+- Full-screen Show Large mode (with 180° flip) and Write/Draw Pad
+- Recent spoken history, custom vocabulary, Large Print, Dark Mode, and full Android TTS voice selection
