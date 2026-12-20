@@ -1,0 +1,12 @@
+MuteAid, sesini geçici veya kalıcı olarak kaybeden herkes için tamamen ücretsiz, reklamsız ve açık kaynaklı çevrimdışı bir AAC (metinden sese) iletişim uygulamasıdır.
+
+Sesiniz cihazınız aracılığıyla. Duyulun.
+
+TEMEL ÖZELLİKLER
+• Çevrimdışı Nöral Sesler (Sherpa-ONNX / Piper / Kokoro) + Android TTS desteği.
+• 12 dil, İki Dilli Köprü Modu (çift etiketli kelime kutuları).
+• Cihaz üzerinde öğrenen akıllı kelime tahmini ve bağlam sekmeleri (Günlük, İnanç, Ev, Sağlık, Yemek...).
+• Yerel WhatsApp/e-posta dışa aktarımından ifade öğrenme, isteğe bağlı Dinleme Modu ve gerçek sesinizi kaydeden Mesaj Bankası.
+• Dikkat Uyarısı (zil + flaş), Tam Ekran Büyük Yazı (180° çevirme) ve Çizim Alanı.
+
+%100 GİZLİLİK: Hesap yok, reklam yok, veri toplama yok.

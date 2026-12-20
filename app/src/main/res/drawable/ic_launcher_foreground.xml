@@ -4,43 +4,71 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle outer luminous glow matching the MuteAid promo icon -->
+    <!-- Subtle outer luminous glow -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M34.0,66.0 C27.8,59.5 24.0,52.2 24.0,45.2 C24.0,34.8 32.0,27.6 41.2,27.6 C47.2,27.6 51.6,30.8 54.0,35.4 C56.4,30.8 60.8,27.6 66.8,27.6 C76.0,27.6 84.0,34.8 84.0,45.2 C84.0,55.0 74.5,65.2 54.0,80.0 C46.4,74.6 40.4,70.2 35.8,66.2"
-        android:strokeAlpha="0.28"
+        android:pathData="M24.5,41.5 C25.2,32.6 32.6,27.0 41.2,27.0 C47.2,27.0 51.6,30.4 54.0,35.2 C56.4,30.4 60.8,27.0 66.8,27.0 C76.2,27.0 84.0,34.4 84.0,44.8 C84.0,55.0 74.5,65.2 54.0,80.2 C47.6,75.5 42.4,71.4 38.4,67.6"
+        android:strokeAlpha="0.26"
         android:strokeColor="#A7F3EE"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="5.4" />
-    <!-- Outer heart contour -->
+        android:strokeWidth="5.2" />
+
+    <!-- Outer Heart contour (opening smoothly around the tilted phone on the left) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M34.0,66.0 C27.8,59.5 24.0,52.2 24.0,45.2 C24.0,34.8 32.0,27.6 41.2,27.6 C47.2,27.6 51.6,30.8 54.0,35.4 C56.4,30.8 60.8,27.6 66.8,27.6 C76.0,27.6 84.0,34.8 84.0,45.2 C84.0,55.0 74.5,65.2 54.0,80.0 C46.4,74.6 40.4,70.2 35.8,66.2"
+        android:pathData="M24.8,41.2 C25.6,32.6 32.8,27.2 41.2,27.2 C47.2,27.2 51.6,30.4 54.0,35.2 C56.4,30.4 60.8,27.2 66.8,27.2 C76.2,27.2 84.0,34.4 84.0,44.8 C84.0,55.0 74.5,65.2 54.0,80.2 C47.6,75.5 42.4,71.4 38.4,67.6"
         android:strokeColor="#F4FFFE"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2.9" />
-    <!-- Subtle speaking mouth profile on left leading into central soundwave -->
+        android:strokeWidth="2.8" />
+
+    <!-- Tilted smartphone body on the left lobe of the heart -->
+    <group
+        android:pivotX="32"
+        android:pivotY="54"
+        android:rotation="-16">
+        <!-- Phone rounded frame -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M26.5,41.0 L37.5,41.0 Q39.5,41.0 39.5,43.0 L39.5,65.0 Q39.5,67.0 37.5,67.0 L26.5,67.0 Q24.5,67.0 24.5,65.0 L24.5,43.0 Q24.5,41.0 26.5,41.0 Z"
+            android:strokeColor="#F4FFFE"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.4" />
+        <!-- Top speaker notch -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M30.4,43.6 L33.6,43.6"
+            android:strokeColor="#F4FFFE"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+        <!-- Small acoustic arcs inside phone screen -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M31.0,49.8 Q32.6,51.6 31.0,53.4 M33.5,48.4 Q35.9,51.6 33.5,54.8"
+            android:strokeColor="#F4FFFE"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+        <!-- Compact keyboard grid at bottom of phone -->
+        <path
+            android:fillColor="#F4FFFE"
+            android:pathData="M27.3,58.2 h1.8 v1.5 h-1.8 z M30.1,58.2 h1.8 v1.5 h-1.8 z M32.9,58.2 h1.8 v1.5 h-1.8 z M35.7,58.2 h1.5 v1.5 h-1.5 z M27.3,60.7 h1.8 v1.5 h-1.8 z M30.1,60.7 h1.8 v1.5 h-1.8 z M32.9,60.7 h1.8 v1.5 h-1.8 z M35.7,60.7 h1.5 v1.5 h-1.5 z M28.6,63.2 h6.8 v1.5 h-6.8 z" />
+    </group>
+
+    <!-- Soundwave pulse radiating from phone into the ear -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M28.2,69.0 C29.6,64.2 33.4,63.8 36.2,64.0 C38.8,64.2 39.8,61.6 38.6,59.4 C40.4,57.4 40.0,54.8 37.2,54.2 C36.4,53.8 39.2,52.6 41.2,51.2"
+        android:pathData="M40.6,53.8 L44.2,53.8 L46.6,47.6 L49.4,59.4 L53.2,40.0 L56.8,64.2 L60.2,48.6 L62.8,56.2 L65.8,53.8 L69.2,53.8"
         android:strokeColor="#F4FFFE"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="2.7" />
-    <!-- Continuous soundwave pulse uniting mouth to ear -->
+
+    <!-- Listening ear contour tucked cleanly inside the right lobe -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M43.0,54.2 L45.6,54.2 L47.8,48.2 L50.4,59.2 L53.6,40.4 L56.8,64.0 L59.8,49.4 L62.4,56.6 L65.2,54.0 L69.0,54.0"
-        android:strokeColor="#F4FFFE"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.7" />
-    <!-- Listening ear contour tucked cleanly inside the right lobe of the heart -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M67.2,46.4 C68.0,41.6 72.2,39.0 76.2,40.6 C80.2,42.2 81.4,47.4 79.4,52.6 C77.6,57.4 74.2,60.6 70.6,60.4 C68.2,60.2 67.2,57.6 69.2,55.2 C71.6,53.2 74.8,51.6 74.8,47.6 C74.8,45.2 72.8,44.2 71.0,45.6"
+        android:pathData="M67.2,46.2 C68.0,41.4 72.2,38.8 76.2,40.4 C80.2,42.0 81.4,47.2 79.4,52.4 C77.6,57.2 74.2,60.4 70.6,60.2 C68.2,60.0 67.2,57.4 69.2,55.0 C71.6,53.0 74.8,51.4 74.8,47.4 C74.8,45.0 72.8,44.0 71.0,45.4"
         android:strokeColor="#F4FFFE"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.muteaid.aac.ui.components.MuteAidBrandIcon
+import app.muteaid.aac.ui.i18n.UiStrings
 
 private data class GlossaryItem(
     val term: String,
@@ -44,6 +45,7 @@ private data class GlossarySection(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlossaryScreen(
+    strings: UiStrings,
     onBack: () -> Unit
 ) {
     val sections = listOf(
@@ -131,7 +133,7 @@ fun GlossaryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("MuteAid Plain-Language Guide") },
+                title = { Text(strings.titleGlossary) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -168,7 +170,7 @@ fun GlossaryScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "Speak from the heart. Be heard.",
+                                text = "Your voice through your device. Be heard.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )

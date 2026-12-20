@@ -1,6 +1,6 @@
 MuteAid is a completely free, ad-free, open-source Augmentative and Alternative Communication (AAC) text-to-speech app designed for anyone who has temporarily or permanently lost their voice.
 
-Speak from the heart. Be heard.
+Your voice through your device. Be heard. — Phone to Ear • Connected by Heart.
 
 KEY FEATURES
 • Offline Neural TTS (Sherpa-ONNX / Piper / Kokoro): Download lightweight offline neural voice packs only for the languages you need — or import local .onnx voices — alongside full Android System TTS support.

@@ -1,0 +1,4 @@
+MuteAid v2.0.1 — Your voice through your device. Be heard.
+• Updated to the new Phone-to-Ear Heart app icon & in-app brand emblem (tilted smartphone with keyboard emitting soundwaves into a listening ear, united inside a heart)
+• Updated tagline & store graphics to "Your voice through your device. Be heard." (Phone to Ear • Connected by Heart)
+• Includes all v2.0.0 features: Offline Neural TTS (Sherpa-ONNX / Piper / Kokoro), 12 languages, Bilingual Bridge Mode, RTL & Noto fonts, Phonetic Transliteration, Personal Phrase Harvesting, Listening Mode, Message Banking, and Plain-Language Glossary

@@ -9,12 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.muteaid.aac.ui.theme.MuteAidOceanEnd
@@ -22,7 +26,8 @@ import app.muteaid.aac.ui.theme.MuteAidTealMid
 import app.muteaid.aac.ui.theme.MuteAidTealStart
 
 /**
- * Renders the new MuteAid continuous-line heart -> mouth -> soundwave -> ear emblem.
+ * Renders the MuteAid Phone-to-Ear Heart emblem:
+ * a tilted smartphone with keyboard emitting a soundwave into a listening ear, united inside a heart.
  */
 @Composable
 fun MuteAidBrandIcon(
@@ -40,7 +45,7 @@ fun MuteAidBrandIcon(
                 )
             )
     ) {
-        Canvas(modifier = Modifier.size(size * 0.82f)) {
+        Canvas(modifier = Modifier.size(size * 0.84f)) {
             val w = this.size.width
             val h = this.size.height
             fun x(v: Float) = v / 100f * w
@@ -50,37 +55,49 @@ fun MuteAidBrandIcon(
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )
+            val ink = Color(0xFFF3FFFE)
 
-            // Outer heart
+            // Outer heart opening smoothly around the tilted phone
             val heart = Path().apply {
-                moveTo(x(26f), y(66f))
-                cubicTo(x(16f), y(57f), x(11f), y(47f), x(11f), y(38f))
-                cubicTo(x(11f), y(24f), x(22f), y(15f), x(34f), y(15f))
-                cubicTo(x(42f), y(15f), x(47f), y(19f), x(50f), y(25f))
-                cubicTo(x(53f), y(19f), x(58f), y(15f), x(66f), y(15f))
+                moveTo(x(14f), y(37f))
+                cubicTo(x(15f), y(24f), x(24f), y(15f), x(35f), y(15f))
+                cubicTo(x(43f), y(15f), x(47f), y(19f), x(50f), y(25f))
+                cubicTo(x(53f), y(19f), x(57f), y(15f), x(65f), y(15f))
                 cubicTo(x(78f), y(15f), x(89f), y(24f), x(89f), y(38f))
                 cubicTo(x(89f), y(52f), x(76f), y(65f), x(50f), y(86f))
-                cubicTo(x(40f), y(79f), x(33f), y(73f), x(28f), y(68f))
+                cubicTo(x(41f), y(80f), x(35f), y(75f), x(30f), y(70f))
             }
-            drawPath(heart, color = Color(0xFFF3FFFE), style = stroke)
+            drawPath(heart, color = ink, style = stroke)
 
-            // Speaking mouth -> soundwave -> ear
+            // Tilted smartphone on the left with compact keyboard bars
+            rotate(degrees = -16f, pivot = Offset(x(24f), y(52f))) {
+                drawRoundRect(
+                    color = ink,
+                    topLeft = Offset(x(14f), y(35f)),
+                    size = Size(x(20f), y(34f)),
+                    cornerRadius = CornerRadius(x(4f), x(4f)),
+                    style = Stroke(width = w * 0.048f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                // Keyboard lines inside bottom of phone
+                drawLine(ink, Offset(x(18f), y(58f)), Offset(x(30f), y(58f)), strokeWidth = w * 0.036f, cap = StrokeCap.Round)
+                drawLine(ink, Offset(x(19f), y(63f)), Offset(x(29f), y(63f)), strokeWidth = w * 0.036f, cap = StrokeCap.Round)
+            }
+
+            // Soundwave from phone to ear
             val wave = Path().apply {
-                moveTo(x(18f), y(70f))
-                cubicTo(x(22f), y(63f), x(28f), y(62f), x(30f), y(57f))
-                cubicTo(x(32f), y(53f), x(29f), y(50f), x(34f), y(48f))
-                lineTo(x(39f), y(48f))
-                lineTo(x(43f), y(39f))
-                lineTo(x(46f), y(56f))
+                moveTo(x(34f), y(50f))
+                lineTo(x(39f), y(50f))
+                lineTo(x(43f), y(40f))
+                lineTo(x(46f), y(57f))
                 lineTo(x(50f), y(32f))
-                lineTo(x(54f), y(62f))
-                lineTo(x(58f), y(42f))
-                lineTo(x(62f), y(52f))
-                lineTo(x(68f), y(49f))
+                lineTo(x(54f), y(63f))
+                lineTo(x(58f), y(43f))
+                lineTo(x(62f), y(53f))
+                lineTo(x(68f), y(50f))
             }
-            drawPath(wave, color = Color(0xFFF3FFFE), style = stroke)
+            drawPath(wave, color = ink, style = stroke)
 
-            // Ear loop inside right lobe
+            // Listening ear contour inside right lobe
             val ear = Path().apply {
                 moveTo(x(67f), y(40f))
                 cubicTo(x(69f), y(33f), x(76f), y(31f), x(80f), y(35f))
@@ -88,7 +105,7 @@ fun MuteAidBrandIcon(
                 cubicTo(x(74f), y(60f), x(69f), y(59f), x(69f), y(54f))
                 cubicTo(x(69f), y(50f), x(75f), y(48f), x(75f), y(42f))
             }
-            drawPath(ear, color = Color(0xFFF3FFFE), style = stroke)
+            drawPath(ear, color = ink, style = stroke)
         }
     }
 }

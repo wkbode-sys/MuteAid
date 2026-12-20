@@ -65,12 +65,14 @@ import androidx.core.content.ContextCompat
 import app.muteaid.aac.data.ParsedExportSummary
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.HarvestedPhrase
+import app.muteaid.aac.ui.i18n.UiStrings
 import app.muteaid.aac.ui.theme.fontFamilyForText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VoicePrepScreen(
     settings: AppSettings,
+    strings: UiStrings,
     isListeningMode: Boolean,
     listeningStatus: String,
     lastTranscript: String,
@@ -187,7 +189,7 @@ fun VoicePrepScreen(
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Opt-In Listening Mode",
+                                text = strings.voicePrepListeningTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -247,7 +249,7 @@ fun VoicePrepScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isListeningMode) "Stop Listening" else "Start Listening Mode")
+                            Text(if (isListeningMode) strings.voicePrepStopListening else strings.voicePrepStartListening)
                         }
                         OutlinedButton(onClick = onOpenVoicePacks) {
                             Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
@@ -306,7 +308,7 @@ fun VoicePrepScreen(
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = "Learn from My Messages",
+                                text = strings.voicePrepImportTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -332,7 +334,7 @@ fun VoicePrepScreen(
                     ) {
                         Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(importedFileName?.let { "Selected: $it (Change)" } ?: "Pick Local Chat or Email Export")
+                        Text(importedFileName?.let { "$it" } ?: strings.voicePrepPickFile)
                     }
 
                     if (parsedExport != null) {
@@ -396,7 +398,7 @@ fun VoicePrepScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Review & Approve (${harvestQueue.size})",
+                    text = "${strings.voicePrepReviewTitle} (${harvestQueue.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -437,7 +439,7 @@ fun VoicePrepScreen(
                     ) {
                         Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Keep $selectedCount Phrases")
+                        Text("${strings.voicePrepKeepSelected} ($selectedCount)")
                     }
                     OutlinedButton(
                         onClick = { onApproveSelected(false) },

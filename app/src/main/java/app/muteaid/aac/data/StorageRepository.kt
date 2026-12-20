@@ -15,10 +15,14 @@ import app.muteaid.aac.model.TtsEngineMode
 import app.muteaid.aac.model.VoiceStyleTag
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 class StorageRepository(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun detectedDeviceLanguage(): AppLanguage =
+        AppLanguage.fromCode(Locale.getDefault().language)
 
     fun loadSettings(): AppSettings {
         val speakMode = runCatching {
@@ -43,7 +47,9 @@ class StorageRepository(context: Context) {
             VoiceStyleTag.valueOf(prefs.getString(KEY_VOICE_STYLE, VoiceStyleTag.NORMAL.name)!!)
         }.getOrDefault(VoiceStyleTag.NORMAL)
 
-        val spokenLang = AppLanguage.fromCode(prefs.getString(KEY_SPOKEN_LANG, AppLanguage.ENGLISH.code))
+        // Immediately reflect the user's Android device language on first launch!
+        val deviceLang = detectedDeviceLanguage()
+        val spokenLang = AppLanguage.fromCode(prefs.getString(KEY_SPOKEN_LANG, deviceLang.code))
         val homeLang = AppLanguage.fromCode(prefs.getString(KEY_HOME_LANG, spokenLang.code))
 
         return AppSettings(
@@ -146,7 +152,12 @@ class StorageRepository(context: Context) {
         val raw = prefs.getString(KEY_SAVED_PHRASES, null)
         if (raw == null) {
             prefs.edit().putBoolean(KEY_FAITH_PACK_ADDED, true).apply()
-            return defaultSavedPhrases()
+            val deviceLang = detectedDeviceLanguage()
+            return if (deviceLang == AppLanguage.ENGLISH) {
+                defaultSavedPhrases()
+            } else {
+                MultilingualData.defaultPhrasesFor(deviceLang)
+            }
         }
         val list = try {
             val arr = JSONArray(raw)

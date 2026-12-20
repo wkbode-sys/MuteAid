@@ -1,0 +1,1 @@
+MuteAid v2.0.1 : Nouvelle icône Cœur Téléphone-Oreille, interface complète en 12 langues, voix neuronales hors ligne, pont bilingue, import de phrases et banque de voix.

@@ -1,0 +1,1 @@
+MuteAid v2.0.1: Novo ícone Coração Celular-Ouvido, interface em 12 idiomas, vozes neurais offline, Ponte Bilíngue, importação de frases e Banco de Voz.

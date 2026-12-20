@@ -1,0 +1,13 @@
+MuteAid is een volledig gratis, advertentievrije en open-source AAC tekst-naar-spraak app voor iedereen die tijdelijk of blijvend zijn stem heeft verloren.
+
+Jouw stem via je toestel. Word gehoord.
+
+BELANGRIJKSTE FUNCTIES
+• Offline Neurale Spraak (Sherpa-ONNX / Piper / Kokoro): Download lichtgewicht offline stempakketten (inclusief Vlaams Nederlands en Nederlands) of importeer lokale .onnx-stemmen, naast Android TTS.
+• 12 Talen & Tweetalige Brugmodus: Ingebouwde voorspellingen en startzinnen voor Nederlands, Engels, Frans, Portugees, Italiaans, Russisch, Armeens, Amhaars, Chinees, Japans, Turks en Perzisch.
+• Zelflerende woordvoorspelling & Contexttabbladen: Dagelijks, Geloof, Thuis, Medisch, Eten & Drinken, Winkelen, Dringend, Gevoelens en Werk.
+• Persoonlijke Zinnen Verzamelen (100% lokaal): Importeer WhatsApp-chat (.txt), e-mail (.eml/.mbox) of .csv zonder achtergrondtracking.
+• Luistermodus & Message Banking: Neem je eigen echte stem op bij favoriete zinnen terwijl je je stem nog hebt.
+• Aandachtssignaal (geluid + zaklamp), Volledig Scherm (180° draaien) & Tekenblok.
+
+100% PRIVÉ: Geen accounts, geen reclame, geen analytics, geen clouduploads.

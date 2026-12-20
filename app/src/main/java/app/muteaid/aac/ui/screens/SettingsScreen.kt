@@ -70,12 +70,14 @@ import app.muteaid.aac.model.SpeakMode
 import app.muteaid.aac.model.ThemeMode
 import app.muteaid.aac.model.TtsEngineMode
 import app.muteaid.aac.model.VoiceOption
+import app.muteaid.aac.ui.i18n.UiStrings
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    strings: UiStrings,
     profiles: List<CommunicationProfile>,
     availableVoices: List<VoiceOption>,
     installedNeuralCount: Int,
@@ -114,7 +116,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(strings.titleSettings) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -137,7 +139,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Languages, Bilingual Bridge & Contextual Profiles
-            SettingsSectionCard(title = "Languages & Bilingual Bridge") {
+            SettingsSectionCard(title = strings.settingsLanguagesTitle) {
                 Text(
                     text = "Spoken Output Language (${settings.spokenLanguage.fullLabel})",
                     style = MaterialTheme.typography.bodyMedium,
@@ -249,14 +251,14 @@ fun SettingsScreen(
             }
 
             // 2. Voice & Offline Neural Speech (Sherpa-ONNX)
-            SettingsSectionCard(title = "Voice & Offline Neural Speech") {
+            SettingsSectionCard(title = strings.settingsVoiceTitle) {
                 Button(
                     onClick = onOpenVoicePacks,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Offline Neural Voice Packs ($installedNeuralCount installed)")
+                    Text("${strings.btnOfflinePacks} ($installedNeuralCount)")
                 }
 
                 if (loadedNeuralPackName != null) {
@@ -345,7 +347,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.VolumeUp, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Test Voice")
+                        Text(strings.btnTestVoice)
                     }
                     OutlinedButton(
                         onClick = { onOpenVoiceInstaller(context) },
@@ -420,7 +422,7 @@ fun SettingsScreen(
             }
 
             // 3. Attention Alert
-            SettingsSectionCard(title = "Attention Alert") {
+            SettingsSectionCard(title = strings.settingsAttentionTitle) {
                 Text(
                     text = "Alert Sound",
                     style = MaterialTheme.typography.bodyMedium,
@@ -455,7 +457,7 @@ fun SettingsScreen(
             }
 
             // 4. Display & Accessibility
-            SettingsSectionCard(title = "Display & Accessibility") {
+            SettingsSectionCard(title = strings.settingsDisplayTitle) {
                 Text(
                     text = "Appearance",
                     style = MaterialTheme.typography.bodyMedium,
@@ -504,7 +506,7 @@ fun SettingsScreen(
             }
 
             // 5. Personal Vocabulary & Learning
-            SettingsSectionCard(title = "Personal Vocabulary & Learning") {
+            SettingsSectionCard(title = strings.settingsVocabTitle) {
                 Text(
                     text = "MuteAid automatically learns your phrasing in any script (stored privately on your device). Add names, doctors, or favorite words below:",
                     style = MaterialTheme.typography.bodySmall,
@@ -567,14 +569,14 @@ fun SettingsScreen(
             }
 
             // 6. Help & Plain-Language Glossary
-            SettingsSectionCard(title = "Help & Guide") {
+            SettingsSectionCard(title = strings.settingsHelpTitle) {
                 OutlinedButton(
                     onClick = onOpenGlossary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.AutoMirrored.Filled.HelpOutline, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Open MuteAid Plain-Language Glossary")
+                    Text(strings.btnOpenGlossary)
                 }
             }
 

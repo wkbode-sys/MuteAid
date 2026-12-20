@@ -67,6 +67,7 @@ import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.PredictedWord
 import app.muteaid.aac.model.SpeakContext
 import app.muteaid.aac.model.VoiceStyleTag
+import app.muteaid.aac.ui.i18n.UiStrings
 import app.muteaid.aac.ui.theme.fontFamilyForLanguage
 import app.muteaid.aac.ui.theme.fontFamilyForText
 
@@ -77,6 +78,7 @@ fun SpeakScreen(
     predictions: List<PredictedWord>,
     transliterations: List<TransliterationCandidate>,
     settings: AppSettings,
+    strings: UiStrings,
     isSpeaking: Boolean,
     isVolumeLow: Boolean,
     ttsError: String?,
@@ -134,13 +136,13 @@ fun SpeakScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Listening Mode is ON (local mic)",
+                            text = strings.listeningBanner,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                     TextButton(onClick = onStopListeningMode) {
-                        Text("Stop", fontWeight = FontWeight.Bold)
+                        Text(strings.btnStop, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -186,13 +188,13 @@ fun SpeakScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Media volume is low or muted",
+                            text = strings.volumeLow,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
                     TextButton(onClick = onBoostVolume) {
-                        Text("Turn Up", fontWeight = FontWeight.Bold)
+                        Text(strings.btnTurnUp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -272,7 +274,7 @@ fun SpeakScreen(
                             else MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
-                                text = tag.label,
+                                text = strings.styleLabel(tag),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                 color = if (active) MaterialTheme.colorScheme.onTertiaryContainer
@@ -382,7 +384,7 @@ fun SpeakScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isSpeaking) "Stop" else "Speak",
+                            text = if (isSpeaking) strings.btnStop else strings.btnSpeak,
                             fontSize = if (large) 20.sp else 17.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -434,7 +436,7 @@ fun SpeakScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Punctuation:",
+                        text = strings.labelPunctuation,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -471,7 +473,7 @@ fun SpeakScreen(
                     onClick = { onContextSelected(ctx) },
                     label = {
                         Text(
-                            text = "${ctx.emoji} ${ctx.displayName}",
+                            text = "${ctx.emoji} ${strings.contextLabel(ctx)}",
                             fontSize = if (large) 16.sp else 13.sp,
                             fontWeight = if (ctx == selectedContext) FontWeight.SemiBold else FontWeight.Normal
                         )

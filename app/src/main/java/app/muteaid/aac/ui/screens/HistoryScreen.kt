@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.HistoryEntry
+import app.muteaid.aac.ui.i18n.UiStrings
 import app.muteaid.aac.ui.theme.fontFamilyForText
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,6 +50,7 @@ import java.util.Locale
 fun HistoryScreen(
     history: List<HistoryEntry>,
     settings: AppSettings,
+    strings: UiStrings,
     onReplay: (HistoryEntry) -> Unit,
     onLoadToComposer: (HistoryEntry) -> Unit,
     onSaveAsPhrase: (HistoryEntry) -> Unit,
@@ -72,14 +74,14 @@ fun HistoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Tap any recent message to repeat it immediately.",
+                text = strings.historyHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             if (history.isNotEmpty()) {
                 TextButton(onClick = { confirmClear = true }) {
-                    Text("Clear All")
+                    Text(strings.btnClearAll)
                 }
             }
         }
@@ -92,7 +94,7 @@ fun HistoryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "No spoken history yet.",
+                    text = strings.historyEmpty,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

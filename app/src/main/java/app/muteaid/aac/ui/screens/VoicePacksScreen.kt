@@ -46,6 +46,7 @@ import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.NeuralPackCatalogItem
 import app.muteaid.aac.model.NeuralPackKind
 import app.muteaid.aac.model.PackDownloadProgress
+import app.muteaid.aac.ui.i18n.UiStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +55,7 @@ fun VoicePacksScreen(
     installedIds: Set<String>,
     downloadProgress: PackDownloadProgress?,
     settings: AppSettings,
+    strings: UiStrings,
     onBack: () -> Unit,
     onDownload: (NeuralPackCatalogItem) -> Unit,
     onSelectTtsPack: (NeuralPackCatalogItem) -> Unit,
@@ -77,7 +79,7 @@ fun VoicePacksScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Offline Neural Voice Packs") },
+                title = { Text(strings.titleVoicePacks) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

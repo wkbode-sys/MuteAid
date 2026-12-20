@@ -1,0 +1,1 @@
+MuteAid v2.0.1: Nieuw Telefoon-naar-Oor Hart icoon, directe 12-talige interface, offline neurale stempakketten (Sherpa-ONNX/Piper/Kokoro), Tweetalige Brug, WhatsApp-zinnenimport, Luistermodus en Message Banking.

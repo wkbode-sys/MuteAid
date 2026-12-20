@@ -1,0 +1,12 @@
+MuteAid est une application gratuite, sans publicité et open source de synthèse vocale (CAA/AAC) conçue pour toute personne ayant perdu temporairement ou définitivement sa voix.
+
+Votre voix à travers votre appareil. Soyez entendu.
+
+FONCTIONNALITÉS CLÉS
+• Voix neuronales hors ligne (Sherpa-ONNX / Piper / Kokoro) téléchargeables par langue + Android TTS.
+• 12 langues intégrées et Mode Pont Bilingue avec étiquettes doubles.
+• Prédiction intelligente adaptative 100 % locale et onglets contextuels (Quotidien, Foi, Maison, Médical, Repas...).
+• Apprentissage depuis vos messages exportés (WhatsApp .txt, e-mail .eml/.mbox, .csv) et Mode Écoute volontaire avec banque de vraie voix (Message Banking).
+• Alerte d'attention (carillon + flash), Affichage plein écran (rotation 180°) et Bloc dessin.
+
+CONFIDENTIALITÉ TOTALE : Zéro compte, zéro pub, zéro suivi, 100 % sur votre appareil.

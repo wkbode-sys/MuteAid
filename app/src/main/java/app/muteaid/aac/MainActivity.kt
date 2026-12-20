@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,11 +60,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.CommunicationProfile
 import app.muteaid.aac.ui.components.MuteAidBrandIcon
+import app.muteaid.aac.ui.i18n.AppStrings
 import app.muteaid.aac.ui.screens.DrawPadOverlay
 import app.muteaid.aac.ui.screens.GlossaryScreen
 import app.muteaid.aac.ui.screens.HistoryScreen
@@ -169,11 +173,17 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
     }
 
     val allCatalog = remember(customPacks) { viewModel.modelManager.allCatalogItems() }
+    val uiLang = if (settings.bilingualBridgeMode) settings.homeLanguage else settings.spokenLanguage
+    val strings = remember(uiLang) { AppStrings.forLanguage(uiLang) }
 
     MuteAidTheme(themeMode = settings.themeMode) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (uiLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        ) {
         when (activeSubScreen) {
             SubScreen.SETTINGS -> SettingsScreen(
                 settings = settings,
+                strings = strings,
                 profiles = profiles,
                 availableVoices = availableVoices,
                 installedNeuralCount = installedPackIds.size,
@@ -210,6 +220,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 installedIds = installedPackIds,
                 downloadProgress = downloadProgress,
                 settings = settings,
+                strings = strings,
                 onBack = { activeSubScreen = previousSubScreen },
                 onDownload = viewModel::downloadNeuralPack,
                 onSelectTtsPack = viewModel::selectNeuralPack,
@@ -219,6 +230,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
             )
 
             SubScreen.GLOSSARY -> GlossaryScreen(
+                strings = strings,
                 onBack = { activeSubScreen = previousSubScreen }
             )
 
@@ -233,9 +245,9 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                                 Text(
                                     text = when (currentTab) {
                                         MainTab.SPEAK -> "MuteAid"
-                                        MainTab.PHRASES -> "Phrases"
-                                        MainTab.VOICE_PREP -> "Voice Prep"
-                                        MainTab.HISTORY -> "History"
+                                        MainTab.PHRASES -> strings.titlePhrases
+                                        MainTab.VOICE_PREP -> strings.titleVoicePrep
+                                        MainTab.HISTORY -> strings.titleHistory
                                     },
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -280,7 +292,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                             IconButton(onClick = { activeSubScreen = SubScreen.SETTINGS }) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
-                                    contentDescription = "Settings"
+                                    contentDescription = strings.titleSettings
                                 )
                             }
                         }
@@ -292,13 +304,13 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                             selected = currentTab == MainTab.SPEAK,
                             onClick = { currentTab = MainTab.SPEAK },
                             icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
-                            label = { Text(MainTab.SPEAK.label) }
+                            label = { Text(strings.tabSpeak) }
                         )
                         NavigationBarItem(
                             selected = currentTab == MainTab.PHRASES,
                             onClick = { currentTab = MainTab.PHRASES },
                             icon = { Icon(Icons.Default.Bookmarks, contentDescription = null) },
-                            label = { Text(MainTab.PHRASES.label) }
+                            label = { Text(strings.tabPhrases) }
                         )
                         NavigationBarItem(
                             selected = currentTab == MainTab.VOICE_PREP,
@@ -316,13 +328,13 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
                                 }
                             },
-                            label = { Text(MainTab.VOICE_PREP.label) }
+                            label = { Text(strings.tabVoicePrep) }
                         )
                         NavigationBarItem(
                             selected = currentTab == MainTab.HISTORY,
                             onClick = { currentTab = MainTab.HISTORY },
                             icon = { Icon(Icons.Default.History, contentDescription = null) },
-                            label = { Text(MainTab.HISTORY.label) }
+                            label = { Text(strings.tabHistory) }
                         )
                     }
                 },
@@ -335,6 +347,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                         predictions = predictions,
                         transliterations = transliterations,
                         settings = settings,
+                        strings = strings,
                         isSpeaking = isSpeaking,
                         isVolumeLow = isVolumeLow,
                         ttsError = ttsError,
@@ -360,6 +373,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                     MainTab.PHRASES -> SavedPhrasesScreen(
                         phrases = savedPhrases,
                         settings = settings,
+                        strings = strings,
                         isRecordingBankClip = isRecordingBankClip,
                         recordingPhraseId = recordingPhraseId,
                         onPhraseTapped = { phrase ->
@@ -381,6 +395,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
 
                     MainTab.VOICE_PREP -> VoicePrepScreen(
                         settings = settings,
+                        strings = strings,
                         isListeningMode = isListeningMode,
                         listeningStatus = listeningStatus,
                         lastTranscript = lastListeningTranscript,
@@ -412,6 +427,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                     MainTab.HISTORY -> HistoryScreen(
                         history = history,
                         settings = settings,
+                        strings = strings,
                         onReplay = { entry -> viewModel.speakText(entry.text, recordAndLearn = false) },
                         onLoadToComposer = { entry ->
                             viewModel.loadHistoryIntoInput(entry)
@@ -424,6 +440,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                     )
                 }
             }
+        }
         }
 
         if (showLargeMode) {

@@ -64,12 +64,14 @@ import androidx.core.content.ContextCompat
 import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.SavedPhrase
+import app.muteaid.aac.ui.i18n.UiStrings
 import app.muteaid.aac.ui.theme.fontFamilyForText
 
 @Composable
 fun SavedPhrasesScreen(
     phrases: List<SavedPhrase>,
     settings: AppSettings,
+    strings: UiStrings,
     isRecordingBankClip: Boolean,
     recordingPhraseId: String?,
     onPhraseTapped: (SavedPhrase) -> Unit,
@@ -147,7 +149,7 @@ fun SavedPhrasesScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Tap to ${if (settings.savedPhraseTapSpeaks) "speak" else "insert"}. Tap the mic icon on any phrase to bank your real voice (Message Banking).",
+                text = if (settings.savedPhraseTapSpeaks) strings.phrasesHintSpeak else strings.phrasesHintInsert,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -161,7 +163,7 @@ fun SavedPhrasesScreen(
                 ) {
                     Icon(Icons.Default.Translate, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Add ${settings.spokenLanguage.fullLabel} Starter Phrases")
+                    Text("${strings.phrasesAddStarter} (${settings.spokenLanguage.fullLabel})")
                 }
             }
 
