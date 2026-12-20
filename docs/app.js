@@ -175,6 +175,28 @@
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
+  const LOW_CLARITY_VOICE_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush)\b/i;
+
+  function scoreVoice(v, bcp47) {
+    const name = v.name || '';
+    let score = 0;
+    if (LOW_CLARITY_VOICE_RE.test(name)) score -= 120;
+    if (/\b(premium|enhanced|siri|natural|neural)\b/i.test(name)) score += 50;
+    if (CRISP_APPLE_VOICE_RE.test(name)) score += 30;
+    if ((v.lang || '').toLowerCase() === bcp47.toLowerCase()) score += 15;
+    if (v.localService) score += 5;
+    return score;
+  }
+
+  function prepareForSpeech(text) {
+    // Separate "MuteAid" / "Mute aid" with a slight pause so TTS articulates a crisp "t" and final "d"
+    let s = (text || '').trim().replace(/\bmute\s*[-]?\s*aid\b/gi, 'Mute, Aid');
+    // Ensure a clean phrase-final boundary so Safari/macOS doesn't clip the final consonant
+    if (s && !/[.?!,;:؟。？！։።]$/.test(s)) s += '.';
+    return s;
+  }
+
   function pickVoiceForLang(langCode) {
     const langObj = getLang(langCode);
     const savedName = state.settings.voiceByLang[langCode];
@@ -184,13 +206,7 @@
     }
     const matching = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
     if (!matching.length) return null;
-    // Prefer exact BCP-47 (e.g., nl-BE) and local/offline Apple voices
-    matching.sort((a, b) => {
-      const aExact = (a.lang || '').toLowerCase() === langObj.bcp47.toLowerCase() ? 1 : 0;
-      const bExact = (b.lang || '').toLowerCase() === langObj.bcp47.toLowerCase() ? 1 : 0;
-      if (bExact !== aExact) return bExact - aExact;
-      return (b.localService ? 1 : 0) - (a.localService ? 1 : 0);
-    });
+    matching.sort((a, b) => scoreVoice(b, langObj.bcp47) - scoreVoice(a, langObj.bcp47));
     return matching[0];
   }
 
@@ -234,7 +250,8 @@
     }
 
     stopSpeaking();
-    const utter = new SpeechSynthesisUtterance(cleaned);
+    const spokenText = prepareForSpeech(cleaned);
+    const utter = new SpeechSynthesisUtterance(spokenText);
     const langObj = getLang(state.settings.spokenLang);
     utter.lang = langObj.bcp47;
     const voice = pickVoiceForLang(state.settings.spokenLang);
@@ -1111,9 +1128,12 @@
   function openSettingsModal() {
     loadVoices();
     const langCode = state.settings.spokenLang;
+    const langObj = getLang(langCode);
     const langVoices = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
-    const voiceOptions = langVoices.length ? langVoices : state.voices;
+    const voiceOptions = [...(langVoices.length ? langVoices : state.voices)]
+      .sort((a, b) => scoreVoice(b, langObj.bcp47) - scoreVoice(a, langObj.bcp47));
     const activeVoiceName = state.settings.voiceByLang[langCode] || '';
+    const autoVoice = pickVoiceForLang(langCode);
 
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1121,9 +1141,9 @@
         <button id="mClose" class="icon-btn">✕</button>
       </div>
 
-      <div class="section-heading">Voice & Speech (${getLang(langCode).flag} ${getLang(langCode).name})</div>
+      <div class="section-heading">Voice & Speech (${langObj.flag} ${langObj.name})</div>
       <select id="sVoice">
-        <option value="">Auto Best Device Voice</option>
+        <option value="">Auto Best Voice${autoVoice ? ` (${escapeHtml(autoVoice.name)})` : ''}</option>
         ${voiceOptions.map(v => `<option value="${escapeAttr(v.name)}" ${v.name === activeVoiceName ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
       </select>
       <button id="sTestVoice" class="btn-outline">🔊 Test Voice</button>

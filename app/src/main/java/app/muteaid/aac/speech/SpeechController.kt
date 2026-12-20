@@ -260,6 +260,7 @@ class SpeechController(
             cleaned = cleaned.substring(7).trim()
         }
         if (cleaned.isEmpty()) return
+        val spokenText = prepareForSpeech(cleaned)
 
         val effRate = (pendingRate * inlineStyle.rateMult).coerceIn(0.45f, 2.2f)
         val effPitch = (pendingPitch * inlineStyle.pitchMult).coerceIn(0.55f, 1.8f)
@@ -275,7 +276,7 @@ class SpeechController(
             if (interrupt) stop()
             requestAudioFocus()
             sherpaTts.speak(
-                text = cleaned,
+                text = spokenText,
                 pack = neuralCandidate,
                 speed = effRate,
                 pitch = effPitch,
@@ -301,7 +302,12 @@ class SpeechController(
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain)
         }
-        engine.speak(cleaned, queueMode, params, utteranceId)
+        engine.speak(spokenText, queueMode, params, utteranceId)
+    }
+
+    private fun prepareForSpeech(text: String): String {
+        // Insert a brief pause between "Mute" and "Aid" so TTS articulates both the "t" and final "d" clearly
+        return text.replace(Regex("\\bmute\\s*[-]?\\s*aid\\b", RegexOption.IGNORE_CASE), "Mute, Aid")
     }
 
     fun stop() {
