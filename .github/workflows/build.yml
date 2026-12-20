@@ -3,9 +3,16 @@ name: Build MuteAid Android APK
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
+    paths-ignore:
+      - 'docs/**'
+      - 'promo/**'
+      - 'README.md'
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,15 +34,23 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Decode release keystore (if configured in repo secrets)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > muteaid-release.jks
-          cat <<EOF > keystore.properties
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > muteaid-release.jks
+            cat <<EOF > keystore.properties
           storeFile=muteaid-release.jks
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
           EOF
+          else
+            echo "No release keystore secret configured; building unsigned CI artifacts."
+          fi
 
       - name: Fetch Sherpa-ONNX 2.0.4 Android AAR
         run: |
