@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -180,6 +181,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
         CompositionLocalProvider(
             LocalLayoutDirection provides if (uiLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         when (activeSubScreen) {
             SubScreen.SETTINGS -> SettingsScreen(
                 settings = settings,
@@ -441,8 +443,6 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 }
             }
         }
-        }
-
         if (showLargeMode) {
             ShowLargeOverlay(
                 text = inputText,
@@ -457,6 +457,8 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
             DrawPadOverlay(
                 onDismiss = { showDrawPad = false }
             )
+        }
+        }
         }
 
         if (showLanguageDialog) {

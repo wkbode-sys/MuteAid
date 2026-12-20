@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -87,8 +88,43 @@ fun SavedPhrasesScreen(
 ) {
     val context = LocalContext.current
     val large = settings.largePrint
-    val categories = remember(phrases) {
-        listOf("All") + phrases.map { it.category }.distinct()
+    val activeLangCode = settings.spokenLanguage.code
+
+    // Order languages: active spoken language FIRST, then remaining languages by phrase count (most phrases next)
+    val availableLanguages = remember(phrases, activeLangCode) {
+        val counts = phrases.groupingBy { it.languageCode.lowercase().ifBlank { "en" } }.eachCount()
+        counts.keys.sortedWith(
+            compareByDescending<String> { it.equals(activeLangCode, ignoreCase = true) }
+                .thenByDescending { counts[it] ?: 0 }
+                .thenBy { it }
+        )
+    }
+
+    // Default to "ALL" (sorted with active language at the top!), or user can tap a specific language tab
+    var selectedLangFilter by remember { mutableStateOf("ALL") }
+    if (selectedLangFilter != "ALL" && selectedLangFilter !in availableLanguages) {
+        selectedLangFilter = "ALL"
+    }
+
+    // Sort phrases so the active spoken language is always at the top, followed by next-most-populated languages
+    val languageOrderedPhrases = remember(phrases, availableLanguages, selectedLangFilter) {
+        val langRank = availableLanguages.withIndex().associate { (idx, code) -> code to idx }
+        val byLang = if (selectedLangFilter == "ALL") {
+            phrases.withIndex()
+                .sortedWith(
+                    compareBy<IndexedValue<SavedPhrase>> {
+                        langRank[it.value.languageCode.lowercase().ifBlank { "en" }] ?: Int.MAX_VALUE
+                    }.thenBy { it.index }
+                )
+                .map { it.value }
+        } else {
+            phrases.filter { it.languageCode.lowercase().ifBlank { "en" } == selectedLangFilter }
+        }
+        byLang
+    }
+
+    val categories = remember(languageOrderedPhrases) {
+        listOf("All") + languageOrderedPhrases.map { it.category }.distinct()
     }
     var selectedCategory by remember { mutableStateOf("All") }
     if (selectedCategory !in categories) selectedCategory = "All"
@@ -124,12 +160,13 @@ fun SavedPhrasesScreen(
         }
     }
 
-    val filtered = remember(phrases, selectedCategory) {
-        if (selectedCategory == "All") phrases
-        else phrases.filter { it.category == selectedCategory }
+    val filtered = remember(languageOrderedPhrases, selectedCategory) {
+        if (selectedCategory == "All") languageOrderedPhrases
+        else languageOrderedPhrases.filter { it.category == selectedCategory }
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
@@ -167,6 +204,43 @@ fun SavedPhrasesScreen(
                 }
             }
 
+            // Language filter tabs (Active language always first, then next-most languages!)
+            if (availableLanguages.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedLangFilter == "ALL",
+                        onClick = { selectedLangFilter = "ALL" },
+                        label = {
+                            Text(
+                                text = "🌐 ${strings.phrasesAllCategory} (${settings.spokenLanguage.flag}↑)",
+                                fontSize = if (large) 15.sp else 12.sp,
+                                fontWeight = if (selectedLangFilter == "ALL") FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    )
+                    availableLanguages.forEach { code ->
+                        val lang = AppLanguage.fromCode(code)
+                        val isActive = code.equals(activeLangCode, ignoreCase = true)
+                        FilterChip(
+                            selected = selectedLangFilter == code,
+                            onClick = { selectedLangFilter = code },
+                            label = {
+                                Text(
+                                    text = "${lang.flag} ${lang.nativeName}" + if (isActive) " ★" else "",
+                                    fontSize = if (large) 15.sp else 12.sp,
+                                    fontWeight = if (selectedLangFilter == code || isActive) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
             // Category filter row
             Row(
                 modifier = Modifier
@@ -180,7 +254,7 @@ fun SavedPhrasesScreen(
                         onClick = { selectedCategory = cat },
                         label = {
                             Text(
-                                text = cat,
+                                text = if (cat == "All") strings.phrasesAllCategory else cat,
                                 fontSize = if (large) 16.sp else 13.sp
                             )
                         }
@@ -218,6 +292,7 @@ fun SavedPhrasesScreen(
                         SavedPhraseCard(
                             phrase = phrase,
                             spokenLanguage = settings.spokenLanguage,
+                            showLanguageBadge = availableLanguages.size > 1 && selectedLangFilter == "ALL",
                             largePrint = large,
                             isRecording = isThisRecording,
                             onTap = { onPhraseTapped(phrase) },
@@ -267,6 +342,7 @@ fun SavedPhrasesScreen(
 private fun SavedPhraseCard(
     phrase: SavedPhrase,
     spokenLanguage: AppLanguage,
+    showLanguageBadge: Boolean,
     largePrint: Boolean,
     isRecording: Boolean,
     onTap: () -> Unit,
@@ -317,6 +393,20 @@ private fun SavedPhraseCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (showLanguageBadge) {
+                        val phraseLang = AppLanguage.fromCode(phrase.languageCode)
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = phraseLang.shortBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(6.dp)

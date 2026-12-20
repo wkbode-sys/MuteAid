@@ -1,5 +1,6 @@
 package app.muteaid.aac.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,8 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.ui.theme.fontFamilyForText
 
@@ -97,93 +96,87 @@ fun ShowLargeOverlay(
         else -> 26.sp
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    BackHandler(onBack = onDismiss)
+
+    Surface(
+        color = bgColor,
+        modifier = Modifier.fillMaxSize()
     ) {
-        Surface(
-            color = bgColor,
-            modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close Show Large",
+                        tint = fgColor,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .rotate(if (isFlipped) 180f else 0f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (spokenLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close Show Large",
-                            tint = fgColor,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
+                    Text(
+                        text = displayText,
+                        fontFamily = fontFamilyForText(displayText, spokenLanguage),
+                        color = fgColor,
+                        fontSize = fontSize,
+                        lineHeight = fontSize * 1.25f,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
+            }
+
+            // Bottom action row lifted cleanly above Android's 3-button / gesture nav bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(
+                    onClick = { isFlipped = !isFlipped },
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Icon(Icons.Default.ScreenRotation, contentDescription = "Flip 180 degrees")
                 }
 
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .rotate(if (isFlipped) 180f else 0f)
-                        .verticalScroll(rememberScrollState())
+                Button(
+                    onClick = { onSpeak(displayText) },
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides if (spokenLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                    ) {
-                        Text(
-                            text = displayText,
-                            fontFamily = fontFamilyForText(displayText, spokenLanguage),
-                            color = fgColor,
-                            fontSize = fontSize,
-                            lineHeight = fontSize * 1.25f,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                    }
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Speak", fontSize = 18.sp)
                 }
 
-                // Bottom action row lifted cleanly above Android's 3-button / gesture nav bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                FilledTonalIconButton(
+                    onClick = { contrastIndex++ },
+                    modifier = Modifier.size(56.dp)
                 ) {
-                    FilledTonalIconButton(
-                        onClick = { isFlipped = !isFlipped },
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(Icons.Default.ScreenRotation, contentDescription = "Flip 180 degrees")
-                    }
-
-                    Button(
-                        onClick = { onSpeak(displayText) },
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Speak", fontSize = 18.sp)
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = { contrastIndex++ },
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(Icons.Default.Contrast, contentDescription = "Switch contrast")
-                    }
+                    Icon(Icons.Default.Contrast, contentDescription = "Switch contrast")
                 }
             }
         }
@@ -217,179 +210,173 @@ fun DrawPadOverlay(
         Color(0xFF1565C0)
     )
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    BackHandler(onBack = onDismiss)
+
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize()
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            Column(
+            // Header toolbar
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Header toolbar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Write / Draw Pad",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(onClick = { isFlipped = !isFlipped }) {
-                            Icon(Icons.Default.ScreenRotation, contentDescription = "Flip pad")
-                        }
-                        IconButton(
-                            onClick = { if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex) },
-                            enabled = strokes.isNotEmpty()
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
-                        }
-                        IconButton(
-                            onClick = { strokes.clear() },
-                            enabled = strokes.isNotEmpty()
-                        ) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "Clear")
-                        }
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
+                Text(
+                    text = "Write / Draw Pad",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = { isFlipped = !isFlipped }) {
+                        Icon(Icons.Default.ScreenRotation, contentDescription = "Flip pad")
+                    }
+                    IconButton(
+                        onClick = { if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex) },
+                        enabled = strokes.isNotEmpty()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+                    }
+                    IconButton(
+                        onClick = { strokes.clear() },
+                        enabled = strokes.isNotEmpty()
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Clear")
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 }
+            }
 
-                // Drawing Canvas
-                Box(
+            // Drawing Canvas
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                    .rotate(if (isFlipped) 180f else 0f)
+            ) {
+                Canvas(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color.White)
-                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
-                        .rotate(if (isFlipped) 180f else 0f)
-                ) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(selectedColor, strokeWidth) {
-                                detectDragGestures(
-                                    onDragStart = { offset ->
-                                        currentPoints = listOf(offset)
-                                    },
-                                    onDrag = { change, _ ->
-                                        change.consume()
-                                        currentPoints = currentPoints + change.position
-                                    },
-                                    onDragEnd = {
-                                        if (currentPoints.isNotEmpty()) {
-                                            strokes.add(
-                                                DrawStroke(
-                                                    points = currentPoints,
-                                                    color = selectedColor,
-                                                    width = strokeWidth
-                                                )
+                        .fillMaxSize()
+                        .pointerInput(selectedColor, strokeWidth) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    currentPoints = listOf(offset)
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    currentPoints = currentPoints + change.position
+                                },
+                                onDragEnd = {
+                                    if (currentPoints.isNotEmpty()) {
+                                        strokes.add(
+                                            DrawStroke(
+                                                points = currentPoints,
+                                                color = selectedColor,
+                                                width = strokeWidth
                                             )
-                                            currentPoints = emptyList()
-                                        }
-                                    },
-                                    onDragCancel = {
+                                        )
                                         currentPoints = emptyList()
                                     }
-                                )
-                            }
-                    ) {
-                        fun drawPoints(pts: List<Offset>, color: Color, width: Float) {
-                            if (pts.size == 1) {
-                                drawCircle(color = color, radius = width / 2f, center = pts.first())
-                            } else if (pts.size > 1) {
-                                val path = Path().apply {
-                                    moveTo(pts.first().x, pts.first().y)
-                                    for (i in 1 until pts.size) {
-                                        lineTo(pts[i].x, pts[i].y)
-                                    }
+                                },
+                                onDragCancel = {
+                                    currentPoints = emptyList()
                                 }
-                                drawPath(
-                                    path = path,
-                                    color = color,
-                                    style = Stroke(
-                                        width = width,
-                                        cap = StrokeCap.Round,
-                                        join = StrokeJoin.Round
-                                    )
-                                )
-                            }
+                            )
                         }
-
-                        strokes.forEach { s -> drawPoints(s.points, s.color, s.width) }
-                        if (currentPoints.isNotEmpty()) {
-                            drawPoints(currentPoints, selectedColor, strokeWidth)
-                        }
-                    }
-
-                    if (strokes.isEmpty() && currentPoints.isEmpty()) {
-                        Text(
-                            text = "Write or sketch with your finger...",
-                            color = Color.Gray,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-                }
-
-                // Bottom color & pen width selector — lifted well clear of 3-button nav bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        palette.forEach { c ->
-                            val isSelected = selectedColor == c
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(c)
-                                    .border(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.LightGray,
-                                        shape = CircleShape
-                                    )
-                                    .clickable { selectedColor = c }
+                    fun drawPoints(pts: List<Offset>, color: Color, width: Float) {
+                        if (pts.size == 1) {
+                            drawCircle(color = color, radius = width / 2f, center = pts.first())
+                        } else if (pts.size > 1) {
+                            val path = Path().apply {
+                                moveTo(pts.first().x, pts.first().y)
+                                for (i in 1 until pts.size) {
+                                    lineTo(pts[i].x, pts[i].y)
+                                }
+                            }
+                            drawPath(
+                                path = path,
+                                color = color,
+                                style = Stroke(
+                                    width = width,
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round
+                                )
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Fine" to 6f, "Med" to 11f, "Thick" to 18f).forEach { (label, w) ->
-                            val active = strokeWidth == w
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { strokeWidth = w }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    strokes.forEach { s -> drawPoints(s.points, s.color, s.width) }
+                    if (currentPoints.isNotEmpty()) {
+                        drawPoints(currentPoints, selectedColor, strokeWidth)
+                    }
+                }
+
+                if (strokes.isEmpty() && currentPoints.isEmpty()) {
+                    Text(
+                        text = "Write or sketch with your finger...",
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+
+            // Bottom color & pen width selector — rendered inside Activity window so navBar inset is exact!
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    palette.forEach { c ->
+                        val isSelected = selectedColor == c
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(c)
+                                .border(
+                                    width = if (isSelected) 3.dp else 1.dp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.LightGray,
+                                    shape = CircleShape
                                 )
-                            }
+                                .clickable { selectedColor = c }
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Fine" to 6f, "Med" to 11f, "Thick" to 18f).forEach { (label, w) ->
+                        val active = strokeWidth == w
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { strokeWidth = w }
+                        ) {
+                            Text(
+                                text = label,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
                         }
                     }
                 }

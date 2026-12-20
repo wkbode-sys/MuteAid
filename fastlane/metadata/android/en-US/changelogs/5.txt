@@ -1,0 +1,5 @@
+MuteAid v2.0.2
+• New Language Tabs & Active-Language-First Ordering in Saved Phrases: your active language always appears at the top, followed by your next-most-used languages, with one-tap language filter tabs and language flag badges
+• Fixed Android 15 3-button navigation bar overlap on Show Large and Write/Draw Pad by rendering them inside the main edge-to-edge Activity window with exact system insets
+• Removed extra top spacing gap on the Saved Phrases screen
+• Updated store screenshots to showcase MuteAid v2's Phone-to-Ear Heart icon, dark ocean theme, 12 languages, and Message Banking

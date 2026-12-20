@@ -8,8 +8,8 @@ No subscriptions, no time limits, no ads, no accounts, and zero data collection.
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/icon.png" width="18%" alt="MuteAid Icon" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="20%" alt="Tap-to-Talk Speak Screen" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="20%" alt="Saved Phrases" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="20%" alt="Show Large Mode" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="20%" alt="Saved Phrases & Message Banking" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="20%" alt="12 Languages & Contextual Profiles" />
 </p>
 
 ## What's New in v2.0.0
