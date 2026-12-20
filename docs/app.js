@@ -183,7 +183,7 @@
   }
 
   const LOW_CLARITY_VOICE_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush)\b/i;
+  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|audrey|aur[eé]lie|anna|petra|markus|helena|viktor|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush)\b/i;
 
   function scoreVoice(v, bcp47) {
     const name = v.name || '';
@@ -1183,7 +1183,7 @@
           ${LANGUAGES.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
         </div>
       </div>
-      <div class="section-heading">Spoken Output Language (12 Languages)</div>
+      <div class="section-heading">Spoken Output Language (${LANGUAGES.length} Languages)</div>
       <div class="list-stack">
         ${LANGUAGES.map(l => `
           <button class="chip ${state.settings.spokenLang === l.code ? 'active' : ''}" style="text-align:left;padding:10px 12px;" data-spokelang="${l.code}">

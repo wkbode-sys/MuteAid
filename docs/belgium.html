@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuteAid Belgium — Free Apple App &amp; Guide (EN • NL • FR • DE)</title>
+  <meta name="description" content="Free offline AAC & voice app for iPhone, iPad, and iMac users in Belgium — English, Nederlands (Vlaams), Français, and Deutsch." />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <style>
+    @page { size: A4; margin: 7mm; }
+    :root {
+      --navy: #0B1B2B;
+      --teal: #0E7480;
+      --teal-soft: #E6F4F6;
+      --amber: #C96A22;
+      --ink: #132230;
+      --muted: #4D6274;
+      --border: #D5E3EA;
+      --card: #FFFFFF;
+      --bg: #F3F8FA;
+    }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.36;
+      font-size: 12.2px;
+    }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--navy); color: #fff;
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.22);
+    }
+    .toolbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+    .toolbar-brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .toolbar nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .toolbar a, .toolbar button {
+      background: rgba(255,255,255,0.13); color: #fff; text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.22); padding: 5px 11px;
+      border-radius: 999px; font-size: 12.5px; cursor: pointer; font-weight: 600;
+    }
+    .toolbar a.launch-btn { background: var(--teal); border-color: transparent; }
+    .toolbar a.pdf-btn { background: var(--amber); border-color: transparent; }
+    .page {
+      max-width: 820px; margin: 18px auto;
+      background: var(--card); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 6px 24px rgba(11,27,43,0.10); border: 1px solid var(--border);
+    }
+    .hero {
+      background: linear-gradient(135deg, #071929 0%, #0E5C6B 58%, #0E7480 100%);
+      color: #fff; padding: 13px 18px;
+      display: grid; grid-template-columns: 62px 1fr; gap: 14px; align-items: center;
+    }
+    .hero img.icon { width: 62px; height: 62px; border-radius: 15px; box-shadow: 0 5px 14px rgba(0,0,0,0.3); }
+    .hero h1 { margin: 0 0 3px; font-size: 1.24rem; line-height: 1.18; }
+    .hero .tagline { font-size: 0.88rem; opacity: 0.94; margin: 0 0 6px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill {
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600;
+    }
+    .lang-tag {
+      display: inline-block; background: #FFB74D; color: #0B1B2B;
+      border-radius: 5px; padding: 1px 6px; font-size: 0.74rem;
+      font-weight: 800; margin-right: 6px; vertical-align: middle;
+    }
+    .body-pad { padding: 12px 18px 12px; }
+    .banner-wrap img { width: 100%; max-height: 148px; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 10px; }
+    .cta-box {
+      background: var(--teal-soft); border: 2px solid var(--teal);
+      border-radius: 10px; padding: 8px 12px; margin: 8px 0 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cta-url { font-size: 0.95rem; font-weight: 800; color: var(--teal); text-decoration: none; }
+    .screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 10px; }
+    .screen-card {
+      background: #F8FBFD; border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px; text-align: center;
+    }
+    .screen-card img { width: 100%; max-height: 222px; object-fit: contain; border-radius: 7px; }
+    .screen-card .cap { margin-top: 5px; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+    .box {
+      background: #F8FBFD; border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px;
+    }
+    .box h3 { margin: 0 0 5px; color: var(--teal); font-size: 0.9rem; }
+    .box ul, .box ol { margin: 0; padding-left: 16px; }
+    .box li { margin-bottom: 3px; font-size: 0.82rem; }
+    .highlight {
+      background: #FFF7ED; border-left: 4px solid var(--amber);
+      border-radius: 8px; padding: 8px 11px; margin: 8px 0 0; font-size: 0.81rem;
+    }
+    .invite-card {
+      background: #F8FBFD; border-left: 4px solid var(--teal);
+      border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; font-size: 0.79rem;
+    }
+    .invite-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .invite-card strong.title { color: var(--teal); font-size: 0.83rem; }
+    .copy-btn {
+      background: var(--teal); color: #fff; border: none; border-radius: 6px;
+      padding: 2px 8px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    }
+    .poster-split { display: grid; grid-template-columns: 235px 1fr; gap: 12px; align-items: start; }
+    .poster-split img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+    code {
+      background: #E6F2F5; color: #0B3E47; padding: 1px 4px;
+      border-radius: 4px; font-size: 0.85em; font-weight: 600;
+    }
+    .section-title {
+      font-size: 0.94rem; color: var(--navy); margin: 8px 0 5px;
+      border-bottom: 2px solid var(--teal-soft); padding-bottom: 2px;
+    }
+    .footer-note {
+      text-align: center; font-size: 0.72rem; color: var(--muted); padding: 0 18px 9px;
+    }
+    @media (max-width: 720px) {
+      .screens, .grid-2, .poster-split { grid-template-columns: 1fr; }
+      .page { margin: 10px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .toolbar, .copy-btn { display: none !important; }
+      .page {
+        max-width: 100%; margin: 0; box-shadow: none; border-radius: 10px;
+        page-break-after: always; break-after: page; break-inside: avoid;
+      }
+      .page:last-of-type { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-brand">
+      <img src="promo/icon.png" alt="MuteAid" />
+      <span>MuteAid Belgium • iPhone • iPad • iMac</span>
+    </div>
+    <nav>
+      <a href="#en">English</a>
+      <a href="#nl">Nederlands</a>
+      <a href="#fr">Français</a>
+      <a href="#de">Deutsch</a>
+      <a href="#invites">Invites</a>
+      <a class="launch-btn" href="./">Open MuteAid App</a>
+      <a class="pdf-btn" href="MuteAid-Belgium-Apple-EN-NL-FR-DE.pdf" target="_blank">PDF (5 Pages)</a>
+    </nav>
+  </div>
+
+  <!-- PAGE 1: ENGLISH OVERVIEW (BELGIUM) -->
+  <section id="en" class="page">
+    <div class="hero">
+      <img class="icon" src="promo/icon.png" alt="MuteAid Icon" />
+      <div>
+        <h1><span class="lang-tag">EN</span>Help Test MuteAid in Belgium (iPhone, iPad &amp; iMac)</h1>
+        <p class="tagline">Your voice through your device. Be heard. • Phone to Ear, Connected by Heart</p>
+        <div class="pill-row">
+          <span class="pill">100% Free Forever</span>
+          <span class="pill">Works 100% Offline</span>
+          <span class="pill">Zero Data Collected</span>
+          <span class="pill">Flanders • Wallonia • Brussels • East Belgium</span>
+        </div>
+      </div>
+    </div>
+    <div class="body-pad">
+      <div class="banner-wrap"><img src="promo/banner.png" alt="MuteAid Banner" /></div>
+
+      <div class="cta-box">
+        <div>
+          <strong>Free Apple &amp; Web App (No App Store Needed):</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        </div>
+        <div style="font-size:0.84rem;">
+          <strong>iPhone / iPad:</strong> Safari → Share (□↑) → <strong>Add to Home Screen</strong><br />
+          <strong>iMac / Mac:</strong> Safari → File → <strong>Add to Dock…</strong>
+        </div>
+      </div>
+
+      <div class="screens">
+        <div class="screen-card">
+          <img src="promo/screen_speak.png" alt="Tap to Talk Speak Screen" />
+          <div class="cap">1. Tap-to-Talk Word Tiles &amp; Styles</div>
+        </div>
+        <div class="screen-card">
+          <img src="promo/screen_phrases.png" alt="Saved Phrases and Voice Banking" />
+          <div class="cap">2. Saved Phrases &amp; Real-Voice Banking</div>
+        </div>
+        <div class="screen-card">
+          <img src="promo/screen_languages.png" alt="Multilingual and Bilingual Bridge" />
+          <div class="cap">3. 13 Languages &amp; Bilingual Bridge</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="box">
+          <h3>Built for Multilingual Belgium</h3>
+          <ul>
+            <li>Native support for <strong>Nederlands (Vlaams)</strong>, <strong>Français</strong>, <strong>Deutsch</strong>, and <strong>English</strong> (+ 9 more languages).</li>
+            <li><strong>Bilingual Bridge Mode:</strong> Tap words in your home language while your iPhone, iPad, or iMac speaks aloud fluently in Dutch, French, German, or English!</li>
+            <li>100% free, zero ads, zero accounts — works completely offline in hospitals, clinics, or at home.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>5-Minute Apple Tester Checklist</h3>
+          <ol>
+            <li>Install via <strong>Safari</strong> (Home Screen on iPhone/iPad, or Dock on iMac) and test offline.</li>
+            <li>Test your Belgian language (<strong>NL / FR / DE / EN</strong>) and Apple voices in Settings.</li>
+            <li>Try <strong>Bilingual Bridge Mode</strong> (e.g., NL ↔ FR or DE ↔ FR) and Saved Phrases language tabs.</li>
+            <li>Record a real voice clip (mic icon), test <strong>Show Large (180° flip)</strong>, <strong>Draw Pad</strong> &amp; <strong>Pronunciation</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">MuteAid Belgium • Free, Open Source &amp; Private • https://wkbode-sys.github.io/MuteAid/</div>
+  </section>
+
+  <!-- PAGE 2: DUTCH / FLEMISH (NEDERLANDS - BELGIE) -->
+  <section id="nl" class="page" lang="nl-BE">
+    <div class="hero">
+      <img class="icon" src="promo/icon.png" alt="MuteAid icoon" />
+      <div>
+        <h1><span class="lang-tag">NL</span>Help MuteAid testen op iPhone, iPad &amp; iMac (België)</h1>
+        <p class="tagline">Jouw stem via je toestel. Word gehoord. • Van toestel naar oor, verbonden door het hart</p>
+        <div class="pill-row">
+          <span class="pill">100% Gratis voor altijd</span>
+          <span class="pill">Werkt 100% offline</span>
+          <span class="pill">Geen reclame of dataverzameling</span>
+          <span class="pill">Vlaams (nl-BE) • Frans • Duits • Engels</span>
+        </div>
+      </div>
+    </div>
+    <div class="body-pad">
+      <p style="margin:0 0 8px;"><strong>MuteAid</strong> is een volledig gratis, privacyvriendelijke spraak- en communicatieapp (AAC) voor iedereen die tijdelijk of blijvend zijn stem verliest. Alles blijft <strong>enkel op jouw toestel</strong> — geen account, geen abonnement en geen App Store nodig.</p>
+
+      <div class="cta-box">
+        <div>
+          <strong>Open gratis in Safari (in 15 seconden geïnstalleerd):</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        </div>
+        <div style="font-size:0.84rem;">
+          <strong>iPhone / iPad:</strong> Safari → Deel (□↑) → <strong>Zet op beginscherm</strong><br />
+          <strong>iMac / Mac:</strong> Safari → Archief → <strong>Voeg toe aan Dock…</strong>
+        </div>
+      </div>
+
+      <h2 class="section-title">Zo gebruik je MuteAid in het Nederlands (Vlaams)</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>1. Direct in het Nederlands &amp; Vlaamse stem</h3>
+          <ul>
+            <li>Staat je iPhone, iPad of iMac op Nederlands? Dan opent MuteAid <strong>automatisch in het Nederlands</strong>. Of tik linksboven op de taalknop → kies <strong>Nederlands</strong>.</li>
+            <li>Ga naar <strong>Instellingen → Voice &amp; Speech</strong> en kies een natuurlijke Apple-stem zoals <strong>Ellen (Vlaams, nl-BE)</strong>, <strong>Claire</strong>, <strong>Xander</strong> of <strong>Siri</strong>.</li>
+            <li><em>Tip:</em> via iPhone-instellingen → <em>Toegankelijkheid → Gesproken materiaal → Stemmen → Nederlands (België)</em> kan je een extra heldere verbeterde stem downloaden.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>2. Tweetalige Brug (ideaal voor België!)</h3>
+          <ul>
+            <li>In Brussel, Wallonië of bij een anderstalige arts? Tik linksboven op de taalknop en zet <strong>Bilingual Bridge Mode</strong> aan.</li>
+            <li>Kies als thuistaal <strong>Nederlands</strong> en als spreektaal bv. <strong>Français</strong>, <strong>Deutsch</strong> of <strong>English</strong>.</li>
+            <li>Onder elk woord op het scherm zie je de Nederlandse betekenis — wanneer je tikt, spreekt je toestel het vloeiend uit in de taal van je gesprekspartner!</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>3. Snelle Zinnen &amp; je eigen echte stem opnemen</h3>
+          <ul>
+            <li>Open het tabblad <strong>Zinnen</strong> en tik op <strong>Startzinnen toevoegen (Nederlands)</strong> voor direct bruikbare zinnen (Dagelijks, Medisch, Eten &amp; Drinken, Geloof).</li>
+            <li>Heb je zinnen in meerdere talen? Je actieve taal staat altijd <strong>bovenaan</strong>, met taal-tabs om snel te filteren.</li>
+            <li>Tik op het microfoontje naast een zin om <strong>je eigen echte stem offline op te nemen</strong> (Message Banking) zolang je nog kan spreken!</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>4. Handige hulpmiddelen voor elke dag</h3>
+          <ul>
+            <li><strong>Aandachtsbel:</strong> zacht belletje + schermflits om beleefd iemands aandacht te trekken.</li>
+            <li><strong>Groot tonen:</strong> reuzegrote letters op volledig scherm met <strong>180°-draaiknop</strong> en 3 contrastmodi.</li>
+            <li><strong>Schrijf- en tekenblok:</strong> schrijf snel met je vinger of <strong>Apple Pencil</strong>.</li>
+            <li><strong>Uitspraak &amp; Nadruk (Instellingen):</strong> leer MuteAid moeilijke namen of woorden trager en duidelijker uit te spreken, <strong>zonder de spelling op het scherm te veranderen</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="highlight">
+        <strong>Wat we graag van jou horen (korte test-feedback):</strong><br />
+        1) Ging het installeren via Safari op je iPhone, iPad of iMac vlot? &nbsp;
+        2) Klinken de Nederlandse/Vlaamse knoppen, woordvoorspellingen en zinnen natuurlijk? &nbsp;
+        3) Welke Apple-stem (bv. Ellen of Claire) klinkt het best? &nbsp;
+        4) Werkten eigen stem opnemen, Groot tonen (180°), Tekenblok en de Tweetalige Brug goed?
+      </div>
+    </div>
+    <div class="footer-note">MuteAid België • Gratis, offline &amp; 100% privé • https://wkbode-sys.github.io/MuteAid/</div>
+  </section>
+
+  <!-- PAGE 3: FRENCH (FRANCAIS - BELGIQUE) -->
+  <section id="fr" class="page" lang="fr-BE">
+    <div class="hero">
+      <img class="icon" src="promo/icon.png" alt="Icône MuteAid" />
+      <div>
+        <h1><span class="lang-tag">FR</span>Aidez-nous à tester MuteAid sur iPhone, iPad &amp; iMac (Belgique)</h1>
+        <p class="tagline">Votre voix à travers votre appareil. Soyez entendu. • De l’appareil à l’oreille, reliés par le cœur</p>
+        <div class="pill-row">
+          <span class="pill">100% Gratuit pour toujours</span>
+          <span class="pill">100% Hors ligne</span>
+          <span class="pill">Zéro pub • Zéro collecte de données</span>
+          <span class="pill">Français • Néerlandais • Allemand • Anglais</span>
+        </div>
+      </div>
+    </div>
+    <div class="body-pad">
+      <p style="margin:0 0 8px;"><strong>MuteAid</strong> est une application gratuite de communication alternative (CAA) et de synthèse vocale pour toute personne ayant perdu la voix temporairement ou durablement. Tout reste <strong>100% privé sur votre appareil</strong> — sans compte, sans abonnement et sans passer par l’App Store.</p>
+
+      <div class="cta-box">
+        <div>
+          <strong>Ouvrez gratuitement dans Safari (installé en 15 secondes) :</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        </div>
+        <div style="font-size:0.84rem;">
+          <strong>iPhone / iPad :</strong> Safari → Partager (□↑) → <strong>Sur l’écran d’accueil</strong><br />
+          <strong>iMac / Mac :</strong> Safari → Fichier → <strong>Ajouter au Dock…</strong>
+        </div>
+      </div>
+
+      <h2 class="section-title">Comment utiliser MuteAid en français</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>1. Interface en français &amp; voix Apple</h3>
+          <ul>
+            <li>Si votre iPhone, iPad ou iMac est réglé en français, MuteAid s’ouvre <strong>immédiatement en français</strong>. Sinon, touchez le bouton de langue en haut à gauche → choisissez <strong>Français</strong>.</li>
+            <li>Dans <strong>Paramètres → Voice &amp; Speech</strong>, choisissez votre voix Apple préférée (<strong>Thomas</strong>, <strong>Audrey</strong>, <strong>Amélie</strong> ou <strong>Siri</strong>) et ajustez la vitesse et le ton.</li>
+            <li><em>Astuce :</em> dans <em>Réglages iPhone → Accessibilité → Contenu énoncé → Voix → Français</em>, vous pouvez télécharger une voix améliorée (<em>Améliorée / Premium</em>).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>2. Pont Bilingue (idéal en Belgique !)</h3>
+          <ul>
+            <li>À Bruxelles, en Flandre, en Communauté germanophone ou chez un médecin néerlandophone ? Activez <strong>Bilingual Bridge Mode</strong> dans le menu de langue.</li>
+            <li>Choisissez votre langue maternelle (<strong>Français</strong>) et la langue parlée (ex. <strong>Nederlands</strong>, <strong>Deutsch</strong> ou <strong>English</strong>).</li>
+            <li>Chaque tuile affiche le mot en français en dessous, et votre appareil le prononce clairement dans la langue de votre interlocuteur !</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>3. Phrases rapides &amp; Banque vocale (vraie voix)</h3>
+          <ul>
+            <li>Ouvrez l’onglet <strong>Phrases</strong> et touchez <strong>Ajouter phrases de départ (Français)</strong> pour des phrases prêtes à l’emploi (Quotidien, Médical, Repas, Foi).</li>
+            <li>Votre langue active apparaît toujours <strong>en haut de la liste</strong>, avec des onglets par langue.</li>
+            <li>Touchez l’icône microphone à côté d’une phrase pour <strong>enregistrer votre propre vraie voix hors ligne</strong> (Message Banking) afin de la réécouter quand vous perdez la voix !</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>4. Outils pratiques au quotidien</h3>
+          <ul>
+            <li><strong>Carillon d’attention :</strong> son doux + flash visuel pour attirer poliment l’attention.</li>
+            <li><strong>Afficher en grand :</strong> texte géant plein écran avec <strong>rotation à 180°</strong> et 3 contrastes élevés.</li>
+            <li><strong>Bloc-notes / Dessin :</strong> écrivez ou dessinez au doigt ou avec l’<strong>Apple Pencil</strong>.</li>
+            <li><strong>Prononciation &amp; Emphase (Paramètres) :</strong> apprenez à l’app à prononcer certains noms ou mots plus lentement et clairement, <strong>sans changer leur orthographe à l’écran</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="highlight">
+        <strong>Ce que nous aimerions que vous testiez (merci pour votre retour !) :</strong><br />
+        1) L’installation via Safari sur iPhone, iPad ou iMac a-t-elle été simple ? &nbsp;
+        2) Les textes, prédictions et phrases en français sont-ils naturels ? &nbsp;
+        3) Quelle voix Apple (Thomas, Audrey, Amélie…) sonne le mieux ? &nbsp;
+        4) L’enregistrement vocal, l’affichage géant (180°), le bloc-notes et le Pont Bilingue ont-ils bien fonctionné ?
+      </div>
+    </div>
+    <div class="footer-note">MuteAid Belgique • Gratuit, hors ligne &amp; 100% confidentiel • https://wkbode-sys.github.io/MuteAid/</div>
+  </section>
+
+  <!-- PAGE 4: GERMAN (DEUTSCH - BELGIEN / OSTBELGIEN) -->
+  <section id="de" class="page" lang="de-BE">
+    <div class="hero">
+      <img class="icon" src="promo/icon.png" alt="MuteAid Symbol" />
+      <div>
+        <h1><span class="lang-tag">DE</span>Teste MuteAid auf iPhone, iPad &amp; iMac (Belgien / Ostbelgien)</h1>
+        <p class="tagline">Deine Stimme über dein Gerät. Werde gehört. • Vom Gerät ins Ohr, verbunden durch das Herz</p>
+        <div class="pill-row">
+          <span class="pill">100% Kostenlos für immer</span>
+          <span class="pill">100% Offline nutzbar</span>
+          <span class="pill">Keine Werbung • Kein Tracking</span>
+          <span class="pill">Deutsch • Französisch • Niederländisch • Englisch</span>
+        </div>
+      </div>
+    </div>
+    <div class="body-pad">
+      <p style="margin:0 0 8px;"><strong>MuteAid</strong> ist eine komplett kostenlose, datenschutzfreundliche Kommunikations- und Sprach-App (UK / AAC) für alle, die ihre Stimme vorübergehend oder dauerhaft verloren haben. Alle Daten bleiben <strong>ausschließlich auf deinem Gerät</strong> — ohne Konto, ohne Abo und ohne App Store.</p>
+
+      <div class="cta-box">
+        <div>
+          <strong>Kostenlos in Safari öffnen (in 15 Sekunden installiert):</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        </div>
+        <div style="font-size:0.84rem;">
+          <strong>iPhone / iPad:</strong> Safari → Teilen (□↑) → <strong>Zum Home-Bildschirm</strong><br />
+          <strong>iMac / Mac:</strong> Safari → Ablage → <strong>Zum Dock hinzufügen…</strong>
+        </div>
+      </div>
+
+      <h2 class="section-title">So verwendest du MuteAid auf Deutsch</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>1. Deutsche Oberfläche &amp; Apple-Stimmen</h3>
+          <ul>
+            <li>Ist dein iPhone, iPad oder iMac auf Deutsch eingestellt, startet MuteAid <strong>sofort auf Deutsch</strong>. Oder tippe oben links auf die Sprache → wähle <strong>Deutsch</strong>.</li>
+            <li>Öffne <strong>Einstellungen → Voice &amp; Speech</strong>, wähle eine natürliche Apple-Stimme (z. B. <strong>Anna</strong>, <strong>Petra</strong>, <strong>Markus</strong> oder <strong>Siri</strong>) und teste Tempo &amp; Tonhöhe.</li>
+            <li><em>Tipp:</em> Unter <em>iPhone-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</em> lassen sich noch klarere Stimmen (<em>Erweitert / Premium</em>) laden.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>2. Zweisprachige Brücke (perfekt für Belgien!)</h3>
+          <ul>
+            <li>In der Wallonie, in Brüssel oder Flandern unterwegs? Aktiviere im Sprachmenü den <strong>Bilingual Bridge Mode</strong>.</li>
+            <li>Wähle als Heimatsprache <strong>Deutsch</strong> und als Ausgabesprache z. B. <strong>Français</strong>, <strong>Nederlands</strong> oder <strong>English</strong>.</li>
+            <li>Unter jedem Wort erscheint die deutsche Bedeutung — beim Antippen spricht dein Gerät den Satz klar in der Sprache deines Gegenübers!</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>3. Schnellsätze &amp; eigene echte Stimme sichern</h3>
+          <ul>
+            <li>Öffne den Tab <strong>Sätze</strong> und tippe auf <strong>Startsätze hinzufügen (Deutsch)</strong> (Alltag, Medizinisch, Essen &amp; Trinken, Glaube).</li>
+            <li>Deine aktive Sprache steht immer <strong>ganz oben</strong>, mit Sprach-Tabs zum schnellen Filtern.</li>
+            <li>Tippe auf das Mikrofon-Symbol neben einem Satz, um <strong>deine eigene echte Stimme offline aufzunehmen</strong> (Message Banking) — beim Antippen erklingt später deine eigene Stimme!</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>4. Praktische Werkzeuge für jeden Tag</h3>
+          <ul>
+            <li><strong>Aufmerksamkeits-Ton:</strong> sanfter Glockenton + Bildschirm-Blitz zum höflichen Aufmerksammachen.</li>
+            <li><strong>Groß anzeigen:</strong> riesige Schrift im Vollbild mit <strong>180°-Drehung</strong> und 3 Kontrastmodi.</li>
+            <li><strong>Schreib- &amp; Zeichenblock:</strong> schnell per Finger oder <strong>Apple Pencil</strong> schreiben oder skizzieren.</li>
+            <li><strong>Aussprache &amp; Betonung (Einstellungen):</strong> bringe MuteAid bei, bestimmte Wörter oder Namen langsamer und deutlicher auszusprechen, <strong>ohne die Schreibweise zu ändern</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="highlight">
+        <strong>Was wir gerne von dir testen lassen (vielen Dank für dein Feedback!):</strong><br />
+        1) Klappte die Installation über Safari auf iPhone, iPad oder iMac problemlos? &nbsp;
+        2) Klingen die deutschen Menüs, Wortvorschläge und Sätze natürlich? &nbsp;
+        3) Welche Apple-Stimme (Anna, Petra, Markus…) klingt am klarsten? &nbsp;
+        4) Haben Stimmenaufnahme, Groß anzeigen (180°), Zeichenblock und die Zweisprachige Brücke gut funktioniert?
+      </div>
+    </div>
+    <div class="footer-note">MuteAid Belgien • Kostenlos, offline &amp; 100% privat • https://wkbode-sys.github.io/MuteAid/</div>
+  </section>
+
+  <!-- PAGE 5: POSTER & READY-TO-SEND INVITES (EN / NL / FR / DE) -->
+  <section id="invites" class="page">
+    <div class="hero">
+      <img class="icon" src="promo/icon.png" alt="MuteAid Icon" />
+      <div>
+        <h1>MuteAid Belgium — Poster &amp; Ready-to-Send Invites</h1>
+        <p class="tagline">Copy &amp; paste into WhatsApp, Signal, SMS, or Email to invite Belgian Apple testers</p>
+      </div>
+    </div>
+    <div class="body-pad">
+      <div class="poster-split">
+        <img src="promo/poster.jpg" alt="MuteAid Phone to Ear Heart Poster" />
+        <div>
+          <div class="invite-card">
+            <div class="invite-head">
+              <strong class="title">English (Belgium)</strong>
+              <button class="copy-btn" onclick="copyInvite('inv-en', this)">Copy</button>
+            </div>
+            <div id="inv-en">Hi! Would you help test my free offline voice app <strong>MuteAid</strong> on your iPhone, iPad, or iMac? It supports <strong>Dutch (Flemish), French, German &amp; English</strong> (plus 9 more languages), with zero ads and zero data collection. Open <strong>https://wkbode-sys.github.io/MuteAid/</strong> in Safari → Share (□↑) → Add to Home Screen (or File → Add to Dock on Mac). Info sheet: https://wkbode-sys.github.io/MuteAid/belgium.html</div>
+          </div>
+
+          <div class="invite-card" lang="nl-BE">
+            <div class="invite-head">
+              <strong class="title">Nederlands (België / Vlaams)</strong>
+              <button class="copy-btn" onclick="copyInvite('inv-nl', this)">Kopieer</button>
+            </div>
+            <div id="inv-nl">Hallo! Wil je mijn gratis offline spraakapp <strong>MuteAid</strong> even testen op je iPhone, iPad of iMac? Ze helpt mensen die hun stem kwijt zijn, werkt <strong>100% offline</strong> (zonder reclame of dataverzameling) en ondersteunt <strong>Nederlands, Frans, Duits &amp; Engels</strong> + Tweetalige Brug! Open in Safari: <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Deel (□↑) → Zet op beginscherm (op Mac: Archief → Voeg toe aan Dock). Uitleg: https://wkbode-sys.github.io/MuteAid/belgium.html#nl</div>
+          </div>
+
+          <div class="invite-card" lang="fr-BE">
+            <div class="invite-head">
+              <strong class="title">Français (Belgique)</strong>
+              <button class="copy-btn" onclick="copyInvite('inv-fr', this)">Copier</button>
+            </div>
+            <div id="inv-fr">Bonjour ! Pourrais-tu m’aider à tester mon application vocale gratuite <strong>MuteAid</strong> sur ton iPhone, iPad ou iMac ? Elle aide les personnes ayant perdu la voix, fonctionne <strong>100% hors ligne</strong> (sans pub ni collecte de données) et gère le <strong>français, néerlandais, allemand &amp; anglais</strong> + le Pont Bilingue ! Ouvre dans Safari : <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Partager (□↑) → Sur l’écran d’accueil (Mac : Fichier → Ajouter au Dock). Guide : https://wkbode-sys.github.io/MuteAid/belgium.html#fr</div>
+          </div>
+
+          <div class="invite-card" lang="de-BE">
+            <div class="invite-head">
+              <strong class="title">Deutsch (Belgien / Ostbelgien)</strong>
+              <button class="copy-btn" onclick="copyInvite('inv-de', this)">Kopieren</button>
+            </div>
+            <div id="inv-de">Hallo! Möchtest du meine kostenlose Offline-Sprach-App <strong>MuteAid</strong> auf deinem iPhone, iPad oder iMac testen? Sie hilft Menschen ohne Stimme, funktioniert <strong>100% offline</strong> (ohne Werbung oder Datensammlung) und unterstützt <strong>Deutsch, Französisch, Niederländisch &amp; Englisch</strong> + Zweisprachige Brücke! In Safari öffnen: <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Teilen (□↑) → Zum Home-Bildschirm (Mac: Ablage → Zum Dock hinzufügen). Anleitung: https://wkbode-sys.github.io/MuteAid/belgium.html#de</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">MuteAid Belgium • Web Guide: https://wkbode-sys.github.io/MuteAid/belgium.html • Privacy: https://wkbode-sys.github.io/MuteAid/privacy-policy.html</div>
+  </section>
+
+  <script>
+    function copyInvite(id, btn) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied';
+        setTimeout(() => btn.textContent = orig, 1800);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

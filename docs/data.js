@@ -3,7 +3,8 @@ window.MuteAidData = (() => {
   const LANGUAGES = [
     { code: 'en', name: 'English', native: 'English', bcp47: 'en-US', flag: '🇬🇧', rtl: false, spaces: true, translit: false },
     { code: 'nl', name: 'Dutch', native: 'Nederlands', bcp47: 'nl-BE', flag: '🇧🇪', rtl: false, spaces: true, translit: false },
-    { code: 'fr', name: 'French', native: 'Français', bcp47: 'fr-FR', flag: '🇫🇷', rtl: false, spaces: true, translit: false },
+    { code: 'fr', name: 'French', native: 'Français', bcp47: 'fr-BE', flag: '🇫🇷', rtl: false, spaces: true, translit: false },
+    { code: 'de', name: 'German', native: 'Deutsch', bcp47: 'de-DE', flag: '🇩🇪', rtl: false, spaces: true, translit: false },
     { code: 'pt', name: 'Portuguese', native: 'Português', bcp47: 'pt-BR', flag: '🇧🇷', rtl: false, spaces: true, translit: false },
     { code: 'it', name: 'Italian', native: 'Italiano', bcp47: 'it-IT', flag: '🇮🇹', rtl: false, spaces: true, translit: false },
     { code: 'ru', name: 'Russian', native: 'Русский', bcp47: 'ru-RU', flag: '🇷🇺', rtl: false, spaces: true, translit: true },
@@ -37,44 +38,44 @@ window.MuteAidData = (() => {
   };
 
   // Cross-language concept rows for Bilingual Bridge Mode (dual-label tiles)
-  const CONCEPT_KEYS = ['en','nl','fr','pt','it','ru','hy','am','zh','ja','tr','fa'];
+  const CONCEPT_KEYS = ['en','nl','fr','de','pt','it','ru','hy','am','zh','ja','tr','fa'];
   const CONCEPTS_RAW = [
-    ['I','Ik','Je','Eu','Io','Я','Ես','እኔ','我','私','Ben','من'],
-    ['You','Jij','Vous','Você','Tu','Вы','Դուք','አንተ','你','あなた','Sen','شما'],
-    ['We','Wij','Nous','Nós','Noi','Мы','Մենք','እኛ','我们','私たち','Biz','ما'],
-    ['Yes','Ja','Oui','Sim','Sì','Да','Այո','አዎ','是','はい','Evet','بله'],
-    ['No','Nee','Non','Não','No','Нет','Ոչ','አይ','不是','いいえ','Hayır','نه'],
-    ['Please','Alstublieft',"S'il vous plaît",'Por favor','Per favore','Пожалуйста','Խնդրում եմ','እባክዎ','请','お願いします','Lütfen','لطفاً'],
-    ['Thank','Dank','Merci','Obrigado','Grazie','Спасибо','Շնորհակալություն','አመሰግናለሁ','谢谢','ありがとう','Teşekkürler','ممنون'],
-    ['Hello','Hallo','Bonjour','Olá','Ciao','Привет','Բարև','ሰላም','你好','こんにちは','Merhaba','سلام'],
-    ['Sorry','Sorry','Pardon','Desculpa','Scusa','Извините','Կներեք','ይቅርታ','对不起','すみません','Özür dilerim','ببخشید'],
-    ['Help','Help','Aide','Ajuda','Aiuto','Помощь','Օգնություն','እርዳታ','帮助','助けて','Yardım','کمک'],
-    ['Wait','Wacht','Attendez','Espere','Aspetta','Подождите','Սպասեք','ቆዩ','等一下','待って','Bekle','صبر کن'],
-    ['Voice','Stem','Voix','Voz','Voce','Голос','Ձայն','ድምፅ','声音','声','Ses','صدا'],
-    ['Water','Water','Eau','Água','Acqua','Вода','Ջուր','ውሃ','水','水','Su','آب'],
-    ['Tea','Thee','Thé','Chá','Tè','Чай','Թեյ','ሻይ','茶','お茶','Çay','چای'],
-    ['Coffee','Koffie','Café','Café','Caffè','Кофе','Սուրճ','ቡና','咖啡','コーヒー','Kahve','قهوه'],
-    ['Warm','Warm','Chaud','Morno','Caldo','Тёплый','Տաք','ሙቅ','温热','温かい','Ilık','گرم'],
-    ['Honey','Honing','Miel','Mel','Miele','Мёд','Մեղր','ማር','蜂蜜','はちみつ','Bal','عسل'],
-    ['Doctor','Dokter','Médecin','Médico','Medico','Врач','Բժիշկ','ዶክተር','医生','医者','Doktor','دکتر'],
-    ['Pain','Pijn','Douleur','Dor','Dolore','Боль','Ցավ','ህመም','痛','痛み','Ağrı','درد'],
-    ['Throat','Keel','Gorge','Garganta','Gola','Горло','Կոկորդ','ጉሮሮ','喉咙','のど','Boğaz','گلو'],
-    ['Medicine','Medicijn','Médicament','Remédio','Medicina','Лекарство','Դեղ','መድኃኒት','药','薬','İlaç','دارو'],
-    ['Home','Thuis','Maison','Casa','Casa','Дом','Տուն','ቤት','家','家','Ev','خانه'],
-    ['God','God','Dieu','Deus','Dio','Бог','Աստված','እግዚአብሔር','上帝','神様','Tanrı','خدا'],
-    ['Pray','Bidden','Prier','Orar','Pregare','Молиться','Աղոթել','ጸሎት','祷告','祈る','Dua','دعا'],
-    ['Praise','Prijs','Louez','Louve','Lode','Слава','Փառք','ምስጋና','赞美','賛美','Övgü','ستایش'],
-    ['Bible','Bijbel','Bible','Bíblia','Bibbia','Библия','Աստվածաշունչ','መጽሐፍ ቅዱስ','圣经','聖書','İncil','کتاب مقدس'],
-    ['Church','Kerk','Église','Igreja','Chiesa','Церковь','Եկեղեցի','ቤተክርስቲያን','教会','教会','Kilise','کلیسا'],
-    ['Amen','Amen','Amen','Amém','Amen','Аминь','Ամեն','አሜን','阿门','アーメン','Amin','آمین'],
-    ['Bless','Zegene','Bénisse','Abençoe','Benedica','Благослови','Օրհնի','ይባርክ','祝福','祝福','Kutsasın','برکت'],
-    ['Where','Waar','Où','Onde','Dove','Где','Որտեղ','የት','哪里','どこ','Nerede','کجا'],
-    ['Now','Nu','Maintenant','Agora','Adesso','Сейчас','Հիմա','አሁን','现在','今','Şimdi','الان'],
-    ['Today','Vandaag',"Aujourd'hui",'Hoje','Oggi','Сегодня','Այսօր','ዛሬ','今天','今日','Bugün','امروز'],
-    ['Check','Rekening','Addition','Conta','Conto','Счёт','Հաշիվ','ሂሳብ','买单','お会計','Hesap','صورتحساب'],
-    ['Emergency','Noodgeval','Urgence','Emergência','Emergenza','Срочно','Շտապ','አስቸኳይ','紧急','緊急','Acil','اورژانسی'],
-    ['Tired','Moe','Fatigué','Cansado','Stanco','Устал','Հոգնած','ደክሞኛል','累','疲れた','Yorgun','خسته'],
-    ['Good','Goed','Bon','Bom','Buono','Хорошо','Լավ','ጥሩ','好','良い','İyi','خوب']
+    ['I','Ik','Je','Ich','Eu','Io','Я','Ես','እኔ','我','私','Ben','من'],
+    ['You','Jij','Vous','Sie','Você','Tu','Вы','Դուք','አንተ','你','あなた','Sen','شما'],
+    ['We','Wij','Nous','Wir','Nós','Noi','Мы','Մենք','እኛ','我们','私たち','Biz','ما'],
+    ['Yes','Ja','Oui','Ja','Sim','Sì','Да','Այո','አዎ','是','はい','Evet','بله'],
+    ['No','Nee','Non','Nein','Não','No','Нет','Ոչ','አይ','不是','いいえ','Hayır','نه'],
+    ['Please','Alstublieft',"S'il vous plaît",'Bitte','Por favor','Per favore','Пожалуйста','Խնդրում եմ','እባክዎ','请','お願いします','Lütfen','لطفاً'],
+    ['Thank','Dank','Merci','Danke','Obrigado','Grazie','Спасибо','Շնորհակալություն','አመሰግናለሁ','谢谢','ありがとう','Teşekkürler','ممنون'],
+    ['Hello','Hallo','Bonjour','Hallo','Olá','Ciao','Привет','Բարև','ሰላም','你好','こんにちは','Merhaba','سلام'],
+    ['Sorry','Sorry','Pardon','Entschuldigung','Desculpa','Scusa','Извините','Կներեք','ይቅርታ','对不起','すみません','Özür dilerim','ببخشید'],
+    ['Help','Help','Aide','Hilfe','Ajuda','Aiuto','Помощь','Օգնություն','እርዳታ','帮助','助けて','Yardım','کمک'],
+    ['Wait','Wacht','Attendez','Warten','Espere','Aspetta','Подождите','Սպասեք','ቆዩ','等一下','待って','Bekle','صبر کن'],
+    ['Voice','Stem','Voix','Stimme','Voz','Voce','Голос','Ձայն','ድምፅ','声音','声','Ses','صدا'],
+    ['Water','Water','Eau','Wasser','Água','Acqua','Вода','Ջուր','ውሃ','水','水','Su','آب'],
+    ['Tea','Thee','Thé','Tee','Chá','Tè','Чай','Թեյ','ሻይ','茶','お茶','Çay','چای'],
+    ['Coffee','Koffie','Café','Kaffee','Café','Caffè','Кофе','Սուրճ','ቡና','咖啡','コーヒー','Kahve','قهوه'],
+    ['Warm','Warm','Chaud','Warm','Morno','Caldo','Тёплый','Տաք','ሙቅ','温热','温かい','Ilık','گرم'],
+    ['Honey','Honing','Miel','Honig','Mel','Miele','Мёд','Մեղր','ማር','蜂蜜','はちみつ','Bal','عسل'],
+    ['Doctor','Dokter','Médecin','Arzt','Médico','Medico','Врач','Բժիշկ','ዶክተር','医生','医者','Doktor','دکتر'],
+    ['Pain','Pijn','Douleur','Schmerzen','Dor','Dolore','Боль','Ցավ','ህመም','痛','痛み','Ağrı','درد'],
+    ['Throat','Keel','Gorge','Hals','Garganta','Gola','Горло','Կոկորդ','ጉሮሮ','喉咙','のど','Boğaz','گلو'],
+    ['Medicine','Medicijn','Médicament','Medizin','Remédio','Medicina','Лекарство','Դեղ','መድኃኒት','药','薬','İlaç','دارو'],
+    ['Home','Thuis','Maison','Zuhause','Casa','Casa','Дом','Տուն','ቤት','家','家','Ev','خانه'],
+    ['God','God','Dieu','Gott','Deus','Dio','Бог','Աստված','እግዚአብሔር','上帝','神様','Tanrı','خدا'],
+    ['Pray','Bidden','Prier','Beten','Orar','Pregare','Молиться','Աղոթել','ጸሎት','祷告','祈る','Dua','دعا'],
+    ['Praise','Prijs','Louez','Lob','Louve','Lode','Слава','Փառք','ምስጋና','赞美','賛美','Övgü','ستایش'],
+    ['Bible','Bijbel','Bible','Bibel','Bíblia','Bibbia','Библия','Աստվածաշունչ','መጽሐፍ ቅዱስ','圣经','聖書','İncil','کتاب مقدس'],
+    ['Church','Kerk','Église','Kirche','Igreja','Chiesa','Церковь','Եկեղեցի','ቤተክርስቲያን','教会','教会','Kilise','کلیسا'],
+    ['Amen','Amen','Amen','Amen','Amém','Amen','Аминь','Ամեն','አሜን','阿门','アーメン','Amin','آمین'],
+    ['Bless','Zegene','Bénisse','Segne','Abençoe','Benedica','Благослови','Օրհնի','ይባርክ','祝福','祝福','Kutsasın','برکت'],
+    ['Where','Waar','Où','Wo','Onde','Dove','Где','Որտեղ','የት','哪里','どこ','Nerede','کجا'],
+    ['Now','Nu','Maintenant','Jetzt','Agora','Adesso','Сейчас','Հիմա','አሁን','现在','今','Şimdi','الان'],
+    ['Today','Vandaag',"Aujourd'hui",'Heute','Hoje','Oggi','Сегодня','Այսօր','ዛሬ','今天','今日','Bugün','امروز'],
+    ['Check','Rekening','Addition','Rechnung','Conta','Conto','Счёт','Հաշիվ','ሂሳብ','买单','お会計','Hesap','صورتحساب'],
+    ['Emergency','Noodgeval','Urgence','Notfall','Emergência','Emergenza','Срочно','Շտապ','አስቸኳይ','紧急','緊急','Acil','اورژانسی'],
+    ['Tired','Moe','Fatigué','Müde','Cansado','Stanco','Устал','Հոգնած','ደክሞኛል','累','疲れた','Yorgun','خسته'],
+    ['Good','Goed','Bon','Gut','Bom','Buono','Хорошо','Լավ','ጥሩ','好','良い','İyi','خوب']
   ].map(row => {
     const obj = {};
     CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
@@ -120,6 +121,14 @@ window.MuteAidData = (() => {
       addStarter: 'Ajouter phrases de départ', clearAll: 'Tout effacer', glossary: 'Guide simple',
       phrasesHint: 'Touchez pour parler. Touchez 🎙️ pour enregistrer votre vraie voix.',
       ctx: { everyday:'Quotidien', faith:'Foi', home:'Maison', medical:'Médical', food:'Repas', shopping:'Courses', urgent:'Urgent', feelings:'Émotions', work:'Travail' }
+    },
+    de: {
+      speak: 'Sprechen', phrases: 'Sätze', prep: 'Vorbereitung', history: 'Verlauf', settings: 'Einstellungen',
+      stop: 'Stopp', punct: 'Satzzeichen:', placeholder: 'Tippe auf Wörter unten oder schreibe hier...',
+      all: 'Alle', natural: 'Natürlich', quiet: 'Leise', warm: 'Warm',
+      addStarter: 'Startsätze hinzufügen', clearAll: 'Alles löschen', glossary: 'Einfacher Leitfaden',
+      phrasesHint: 'Antippen zum Sprechen. Tippe 🎙️, um deine eigene echte Stimme offline aufzunehmen.',
+      ctx: { everyday:'Alltag', faith:'Glaube', home:'Zuhause', medical:'Medizinisch', food:'Essen & Trinken', shopping:'Einkaufen', urgent:'Dringend', feelings:'Gefühle', work:'Arbeit' }
     },
     pt: {
       speak: 'Falar', phrases: 'Frases', prep: 'Preparar', history: 'Histórico', settings: 'Configurações',
@@ -323,6 +332,32 @@ window.MuteAidData = (() => {
         { text: 'Prions ensemble.', category: 'Faith' }
       ],
       preview: 'Bonjour, voici ma voix dans MuteAid.'
+    },
+    de: {
+      starters: ['Ich','Hallo','Danke','Bitte','Können','Ja','Nein','Entschuldigung','Wo','Was','Wir','Möchte'],
+      ctx: {
+        everyday: ['Ich','Hallo','Danke','Bitte','Ja','Nein','Stimme','verloren','Moment','schreibe','Hilfe','Wasser','gut','jetzt','heute'],
+        faith: ['Gott','Lob','Danke','Amen','beten','Bibel','Kirche','Herr','segne','Frieden','Liebe','Glaube'],
+        home: ['Zuhause','Wasser','Tee','Kaffee','Essen','müde','Ruhe','Telefon','Tür','Licht','warm','Familie'],
+        medical: ['Arzt','Schmerzen','Hals','Stimme','Medizin','Rezept','Termin','Apotheke','Krankenhaus','Allergie','Ruhe'],
+        food: ['Wasser','warm','Tee','Honig','Kaffee','Rechnung','Speisekarte','bitte','danke']
+      },
+      bigrams: { ich: ['habe','möchte','brauche','kann','bin'], habe: ['meine','Schmerzen'], meine: ['Stimme'], vielen: ['Dank'] },
+      phrases: [
+        { text: 'Ich habe meine Stimme verloren und nutze diese App zum Sprechen.', category: 'Essentials' },
+        { text: 'Einen Moment bitte, ich tippe meine Antwort.', category: 'Essentials' },
+        { text: 'Ja', category: 'Essentials' },
+        { text: 'Nein', category: 'Essentials' },
+        { text: 'Vielen Dank!', category: 'Essentials' },
+        { text: 'Könnten Sie das bitte wiederholen?', category: 'Essentials' },
+        { text: 'Ich möchte gerne...', category: 'Starters' },
+        { text: 'Warmes Wasser, bitte.', category: 'Food & Drink' },
+        { text: 'Heißen Tee mit Honig, bitte.', category: 'Food & Drink' },
+        { text: 'Die Rechnung, bitte.', category: 'Food & Drink' },
+        { text: 'Gott segne dich!', category: 'Faith' },
+        { text: 'Lass uns dafür beten.', category: 'Faith' }
+      ],
+      preview: 'Hallo, so klingt meine Stimme in MuteAid.'
     },
     pt: {
       starters: ['Eu','Olá','Obrigado','Por favor','Pode','Sim','Não','Desculpa','Onde','Com licença','Nós','Quero'],
