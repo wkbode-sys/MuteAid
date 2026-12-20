@@ -1,19 +1,30 @@
 # MuteAid Privacy Policy
 
-**Effective Date:** December 19, 2026
+**Effective date:** December 20, 2026
 
-MuteAid is a free, open-source text-to-speech (AAC) app designed to respect your privacy completely.
+MuteAid ("the app") is a free, open-source Augmentative and Alternative Communication (AAC) text-to-speech app built with a strict **privacy-first, on-device** architecture.
 
-## Summary
-- **No data collection:** MuteAid does not collect, transmit, sell, or share any personal data.
-- **No accounts or logins:** You never need to create an account or sign in.
-- **No ads, analytics, or trackers:** MuteAid contains zero advertising SDKs, analytics libraries, or crash trackers.
-- **100% on-device storage:** Your saved phrases, spoken history, custom words, app settings, and learned word predictions are stored strictly on your own Android device using local app storage (`SharedPreferences`). You can clear your history or learned predictions at any time inside Settings, or delete everything by uninstalling the app.
+## What Data We Collect
+**None.** MuteAid collects, transmits, sells, or shares **zero personal data**.
+- No user accounts or sign-ins
+- No analytics, telemetry, or crash tracking
+- No advertisements or third-party ad SDKs
+- No cloud syncing of your typed sentences, phrases, messages, or voice clips
 
-## Permissions & Device Features
-- **Text-to-Speech (Android System Service):** MuteAid sends the text you choose to speak to your device's built-in Android Text-to-Speech engine (such as Google Speech Services or Samsung TTS). If you choose an online voice in your phone's system TTS settings, your chosen system TTS provider handles speech synthesis under its own privacy policy. Offline voices run completely without internet access.
-- **Flashlight (Optional Attention Alert):** If enabled in Settings, MuteAid briefly blinks the rear LED flashlight when you tap the Attention Alert button. MuteAid does not take photos, record video, or request camera storage access.
-- **Vibration:** Used only for optional system/accessibility feedback.
+## On-Device Storage
+The following data is stored **exclusively on your device** inside Android's private app storage:
+- Your saved phrases, contextual profiles, and app preferences
+- Your recent spoken history and on-device adaptive word-prediction model
+- Optional real-voice clips you explicitly record via **Message Banking**
+- Optional offline neural voice/ASR model files you explicitly download
+
+You can clear learned predictions, spoken history, saved phrases, voice clips, or downloaded models at any time inside the app, or remove all data by uninstalling MuteAid.
+
+## Optional Permissions & Why They Exist
+- **Network (`INTERNET`)**: Used **only** when you explicitly tap Download inside *Offline Neural Voice Packs* to fetch open-source Sherpa-ONNX (Piper / Kokoro / Whisper / SenseVoice) models from GitHub Releases. MuteAid never uploads any user text, speech, or analytics.
+- **Microphone (`RECORD_AUDIO` + foreground service notification)**: Used **only** when you explicitly tap *Start Listening Mode* or tap the mic button to record a *Message Banking* clip. Listening Mode displays a persistent Android notification while active and immediately discards raw audio from memory unless you explicitly enable Message Banking.
+- **Local File Picker (`ACTION_OPEN_DOCUMENT`)**: Used **only** when you choose a local chat/email export (`.txt`, `.csv`, `.eml`, `.mbox`) or local `.onnx` voice file. MuteAid **never** uses `NotificationListenerService` or `AccessibilityService` to read other apps.
+- **Camera Flash & Vibration**: Used solely for the optional Attention Alert flashlight blink and haptic cue.
 
 ## Contact
-If you have any questions about this Privacy Policy, please open an issue on the MuteAid GitHub repository.
+Questions or suggestions? Open an issue at [https://github.com/wkbode-sys/MuteAid](https://github.com/wkbode-sys/MuteAid).

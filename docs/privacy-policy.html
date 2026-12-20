@@ -1,36 +1,40 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MuteAid – Privacy Policy</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MuteAid — Privacy Policy</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1b2424; background: #f8fafa; }
-    h1, h2 { color: #166968; }
-    .card { background: #ffffff; border: 1px solid #d8e2e2; border-radius: 12px; padding: 1.5rem; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 740px; margin: 40px auto; padding: 0 20px; line-height: 1.65; color: #0e1b2a; background: #f6f8f7; }
+    h1 { color: #0e7480; }
+    h2 { color: #0c4a6e; margin-top: 28px; }
+    .card { background: #fff; border-radius: 14px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .badge { display: inline-block; background: #d0f2f0; color: #062e35; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
   </style>
 </head>
 <body>
   <div class="card">
+    <span class="badge">100% On-Device • Zero Tracking</span>
     <h1>MuteAid Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> December 19, 2026</p>
-    <p>MuteAid is a free, open-source Augmentative and Alternative Communication (AAC) text-to-speech app built for anyone who has lost their voice or has difficulty speaking.</p>
+    <p><strong>Effective Date:</strong> December 20, 2026</p>
+    <p>MuteAid is a free, open-source Augmentative and Alternative Communication (AAC) text-to-speech app built with a strict privacy-first, on-device architecture.</p>
 
-    <h2>Zero Data Collection</h2>
+    <h2>1. Data Collection</h2>
+    <p><strong>We collect zero personal data.</strong> MuteAid has no user accounts, no analytics, no telemetry, no advertisements, and no cloud servers that receive your text, chat exports, or voice recordings.</p>
+
+    <h2>2. Local On-Device Storage</h2>
+    <p>Your saved phrases, contextual profiles, spoken history, adaptive word predictions, optional Message Banking voice clips, and optional downloaded offline voice packs remain strictly inside private app storage on your Android device.</p>
+
+    <h2>3. Optional Permissions</h2>
     <ul>
-      <li>MuteAid does <strong>not</strong> collect, store, transmit, sell, or share any personal information.</li>
-      <li>No user accounts, logins, ads, analytics, or third-party tracking SDKs.</li>
-      <li>Your saved phrases, spoken history, custom vocabulary, settings, and learned word predictions remain <strong>100% locally on your device</strong>.</li>
+      <li><strong>Internet (optional downloads only):</strong> Used solely when you tap Download in <em>Offline Neural Voice Packs</em> to fetch open-source Sherpa-ONNX (Piper, Kokoro, Whisper, SenseVoice) model files. Zero user data is ever uploaded.</li>
+      <li><strong>Microphone (opt-in only):</strong> Used solely when you explicitly turn on <em>Listening Mode</em> (shown with a persistent Android notification; raw audio is discarded immediately unless you opt into Message Banking) or tap record on a Saved Phrase for <em>Message Banking</em>.</li>
+      <li><strong>Local File Picker:</strong> Used solely when you select a local chat/email export (<code>.txt</code>, <code>.csv</code>, <code>.eml</code>, <code>.mbox</code>) or local <code>.onnx</code> voice model. MuteAid never uses <code>NotificationListenerService</code> or <code>AccessibilityService</code> to read other apps.</li>
+      <li><strong>Flashlight &amp; Vibration:</strong> Used solely for the optional Attention Alert.</li>
     </ul>
 
-    <h2>Device Services Used</h2>
-    <ul>
-      <li><strong>Android Text-to-Speech:</strong> Text you choose to speak is passed to the Text-to-Speech engine configured on your Android device (such as Google Speech Services). Offline voices work without internet access; if you pick an online system voice, your system TTS provider processes that audio under its own policy.</li>
-      <li><strong>Flashlight (Optional):</strong> When enabled in Settings, the Attention Alert button briefly blinks the rear LED flash to help get someone's attention in noisy places. No photos or videos are ever captured.</li>
-    </ul>
-
-    <h2>Data Deletion</h2>
-    <p>You can clear your spoken history or reset learned word predictions at any time in MuteAid's Settings, or remove all local data by uninstalling the app.</p>
+    <h2>4. Open Source &amp; Contact</h2>
+    <p>Source code and issues: <a href="https://github.com/wkbode-sys/MuteAid">github.com/wkbode-sys/MuteAid</a></p>
   </div>
 </body>
 </html>

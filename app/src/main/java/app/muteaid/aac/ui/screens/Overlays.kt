@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,21 +55,26 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.muteaid.aac.model.AppLanguage
+import app.muteaid.aac.ui.theme.fontFamilyForText
 
 /**
- * Spoken-inspired "Show Large" full-screen display mode for noisy rooms.
- * Supports 180-degree flip (to show someone across a table/counter) and high-contrast themes.
+ * Full-Screen Show Large display mode with 180-degree flip, high-contrast themes,
+ * RTL + Noto Sans script rendering, and safe bottom navigation bar clearance.
  */
 @Composable
 fun ShowLargeOverlay(
     text: String,
     fallbackText: String,
+    spokenLanguage: AppLanguage = AppLanguage.ENGLISH,
     onSpeak: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -78,32 +85,35 @@ fun ShowLargeOverlay(
     var contrastIndex by remember { mutableIntStateOf(0) }
 
     val (bgColor, fgColor) = when (contrastIndex % 3) {
-        0 -> Color(0xFF101414) to Color(0xFFFFFFFF) // Dark high-contrast
-        1 -> Color(0xFFFFFFFF) to Color(0xFF101414) // Light high-contrast
+        0 -> Color(0xFF0C1821) to Color(0xFFFFFFFF) // Deep Navy high-contrast
+        1 -> Color(0xFFFFFFFF) to Color(0xFF0C1821) // Light high-contrast
         else -> Color(0xFFFFE64D) to Color(0xFF000000) // Ultra-visible yellow/black
     }
 
     val fontSize = when {
-        displayText.length <= 18 -> 58.sp
-        displayText.length <= 45 -> 44.sp
-        displayText.length <= 90 -> 36.sp
-        else -> 28.sp
+        displayText.length <= 18 -> 56.sp
+        displayText.length <= 45 -> 42.sp
+        displayText.length <= 90 -> 34.sp
+        else -> 26.sp
     }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             color = bgColor,
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
+            modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp),
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -128,25 +138,33 @@ fun ShowLargeOverlay(
                         .rotate(if (isFlipped) 180f else 0f)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        text = displayText,
-                        color = fgColor,
-                        fontSize = fontSize,
-                        lineHeight = fontSize * 1.2f,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (spokenLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    ) {
+                        Text(
+                            text = displayText,
+                            fontFamily = fontFamilyForText(displayText, spokenLanguage),
+                            color = fgColor,
+                            fontSize = fontSize,
+                            lineHeight = fontSize * 1.25f,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
                 }
 
+                // Bottom action row lifted cleanly above Android's 3-button / gesture nav bar
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledTonalIconButton(
                         onClick = { isFlipped = !isFlipped },
-                        modifier = Modifier.size(54.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
                         Icon(Icons.Default.ScreenRotation, contentDescription = "Flip 180 degrees")
                     }
@@ -162,7 +180,7 @@ fun ShowLargeOverlay(
 
                     FilledTonalIconButton(
                         onClick = { contrastIndex++ },
-                        modifier = Modifier.size(54.dp)
+                        modifier = Modifier.size(56.dp)
                     ) {
                         Icon(Icons.Default.Contrast, contentDescription = "Switch contrast")
                     }
@@ -179,7 +197,8 @@ private data class DrawStroke(
 )
 
 /**
- * Spoken-inspired freehand writing & drawing pad for quick sketches or handwritten notes.
+ * Freehand writing & drawing pad for quick sketches or handwritten notes,
+ * with safe bottom navigation bar clearance.
  */
 @Composable
 fun DrawPadOverlay(
@@ -187,28 +206,34 @@ fun DrawPadOverlay(
 ) {
     val strokes = remember { mutableStateListOf<DrawStroke>() }
     var currentPoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
-    var selectedColor by remember { mutableStateOf(Color(0xFF141C1C)) }
-    var strokeWidth by remember { mutableFloatStateOf(10f) }
+    var selectedColor by remember { mutableStateOf(Color(0xFF0C1F3A)) }
+    var strokeWidth by remember { mutableFloatStateOf(11f) }
     var isFlipped by remember { mutableStateOf(false) }
 
     val palette = listOf(
-        Color(0xFF141C1C),
-        Color(0xFF166968),
+        Color(0xFF0C1F3A),
+        Color(0xFF0E7480),
         Color(0xFFC62828),
         Color(0xFF1565C0)
     )
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             color = MaterialTheme.colorScheme.background,
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
+            modifier = Modifier.fillMaxSize()
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
                 // Header toolbar
                 Row(
                     modifier = Modifier
@@ -223,9 +248,7 @@ fun DrawPadOverlay(
                         fontWeight = FontWeight.SemiBold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(
-                            onClick = { isFlipped = !isFlipped }
-                        ) {
+                        IconButton(onClick = { isFlipped = !isFlipped }) {
                             Icon(Icons.Default.ScreenRotation, contentDescription = "Flip pad")
                         }
                         IconButton(
@@ -325,11 +348,11 @@ fun DrawPadOverlay(
                     }
                 }
 
-                // Bottom color & pen width selector
+                // Bottom color & pen width selector — lifted well clear of 3-button nav bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -338,7 +361,7 @@ fun DrawPadOverlay(
                             val isSelected = selectedColor == c
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .background(c)
                                     .border(
@@ -364,7 +387,7 @@ fun DrawPadOverlay(
                                 Text(
                                     text = label,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                 )
                             }
                         }

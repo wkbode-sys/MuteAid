@@ -4,11 +4,45 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Clean speech bubble with sound waves -->
+    <!-- Subtle outer luminous glow matching the MuteAid promo icon -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,34h40c4.4,0 8,3.6 8,8v22c0,4.4 -3.6,8 -8,8H49l-11,9c-1.1,0.9 -2.8,0.1 -2.8,-1.3V72H34c-4.4,0 -8,-3.6 -8,-8V42C26,37.6 29.6,34 34,34z" />
+        android:fillColor="#00000000"
+        android:pathData="M34.0,66.0 C27.8,59.5 24.0,52.2 24.0,45.2 C24.0,34.8 32.0,27.6 41.2,27.6 C47.2,27.6 51.6,30.8 54.0,35.4 C56.4,30.8 60.8,27.6 66.8,27.6 C76.0,27.6 84.0,34.8 84.0,45.2 C84.0,55.0 74.5,65.2 54.0,80.0 C46.4,74.6 40.4,70.2 35.8,66.2"
+        android:strokeAlpha="0.28"
+        android:strokeColor="#A7F3EE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5.4" />
+    <!-- Outer heart contour -->
     <path
-        android:fillColor="#1A6B6A"
-        android:pathData="M42,48h4v10h-4zM52,44h4v18h-4zM62,48h4v10h-4z" />
+        android:fillColor="#00000000"
+        android:pathData="M34.0,66.0 C27.8,59.5 24.0,52.2 24.0,45.2 C24.0,34.8 32.0,27.6 41.2,27.6 C47.2,27.6 51.6,30.8 54.0,35.4 C56.4,30.8 60.8,27.6 66.8,27.6 C76.0,27.6 84.0,34.8 84.0,45.2 C84.0,55.0 74.5,65.2 54.0,80.0 C46.4,74.6 40.4,70.2 35.8,66.2"
+        android:strokeColor="#F4FFFE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.9" />
+    <!-- Subtle speaking mouth profile on left leading into central soundwave -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28.2,69.0 C29.6,64.2 33.4,63.8 36.2,64.0 C38.8,64.2 39.8,61.6 38.6,59.4 C40.4,57.4 40.0,54.8 37.2,54.2 C36.4,53.8 39.2,52.6 41.2,51.2"
+        android:strokeColor="#F4FFFE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.7" />
+    <!-- Continuous soundwave pulse uniting mouth to ear -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43.0,54.2 L45.6,54.2 L47.8,48.2 L50.4,59.2 L53.6,40.4 L56.8,64.0 L59.8,49.4 L62.4,56.6 L65.2,54.0 L69.0,54.0"
+        android:strokeColor="#F4FFFE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.7" />
+    <!-- Listening ear contour tucked cleanly inside the right lobe of the heart -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M67.2,46.4 C68.0,41.6 72.2,39.0 76.2,40.6 C80.2,42.2 81.4,47.4 79.4,52.6 C77.6,57.4 74.2,60.6 70.6,60.4 C68.2,60.2 67.2,57.6 69.2,55.2 C71.6,53.2 74.8,51.6 74.8,47.6 C74.8,45.2 72.8,44.2 71.0,45.6"
+        android:strokeColor="#F4FFFE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.7" />
 </vector>

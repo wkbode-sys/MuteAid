@@ -1,31 +1,54 @@
 package app.muteaid.aac
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,55 +57,107 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.dp
+import app.muteaid.aac.model.AppLanguage
+import app.muteaid.aac.model.CommunicationProfile
+import app.muteaid.aac.ui.components.MuteAidBrandIcon
 import app.muteaid.aac.ui.screens.DrawPadOverlay
+import app.muteaid.aac.ui.screens.GlossaryScreen
 import app.muteaid.aac.ui.screens.HistoryScreen
 import app.muteaid.aac.ui.screens.SavedPhrasesScreen
 import app.muteaid.aac.ui.screens.SettingsScreen
 import app.muteaid.aac.ui.screens.ShowLargeOverlay
 import app.muteaid.aac.ui.screens.SpeakScreen
+import app.muteaid.aac.ui.screens.VoicePacksScreen
+import app.muteaid.aac.ui.screens.VoicePrepScreen
 import app.muteaid.aac.ui.theme.MuteAidTheme
 import app.muteaid.aac.viewmodel.MuteAidViewModel
 
 private enum class MainTab(val label: String) {
     SPEAK("Speak"),
     PHRASES("Phrases"),
+    VOICE_PREP("Voice Prep"),
     HISTORY("History")
 }
 
+private enum class SubScreen {
+    NONE,
+    SETTINGS,
+    VOICE_PACKS,
+    GLOSSARY
+}
+
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: MuteAidViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleIncomingShareIntent(intent)
         setContent {
-            MuteAidApp()
+            MuteAidApp(viewModel = viewModel)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingShareIntent(intent)
+    }
+
+    private fun handleIncomingShareIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (!sharedText.isNullOrBlank()) {
+                viewModel.handleSharedText(sharedText)
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
+fun MuteAidApp(viewModel: MuteAidViewModel) {
     val inputText by viewModel.inputText.collectAsState()
     val selectedContext by viewModel.selectedContext.collectAsState()
     val predictions by viewModel.predictions.collectAsState()
+    val transliterations by viewModel.transliterations.collectAsState()
     val savedPhrases by viewModel.savedPhrases.collectAsState()
     val history by viewModel.history.collectAsState()
     val settings by viewModel.settings.collectAsState()
+    val profiles by viewModel.profiles.collectAsState()
     val customWords by viewModel.customWords.collectAsState()
     val isSpeaking by viewModel.isSpeaking.collectAsState()
     val isVolumeLow by viewModel.isVolumeLow.collectAsState()
     val availableVoices by viewModel.availableVoices.collectAsState()
     val ttsError by viewModel.ttsError.collectAsState()
+    val loadedNeuralPackName by viewModel.loadedNeuralPackName.collectAsState()
     val isAlerting by viewModel.isAlerting.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
+    val installedPackIds by viewModel.installedPackIds.collectAsState()
+    val customPacks by viewModel.customPacks.collectAsState()
+    val downloadProgress by viewModel.downloadProgress.collectAsState()
+
+    val harvestQueue by viewModel.harvestQueue.collectAsState()
+    val parsedExport by viewModel.parsedExport.collectAsState()
+    val importedFileName by viewModel.importedFileName.collectAsState()
+    val isListeningMode by viewModel.isListeningMode.collectAsState()
+    val listeningStatus by viewModel.listeningStatus.collectAsState()
+    val lastListeningTranscript by viewModel.lastListeningTranscript.collectAsState()
+
+    val isRecordingBankClip by viewModel.isRecordingBankClip.collectAsState()
+    val recordingPhraseId by viewModel.recordingPhraseId.collectAsState()
+
     var currentTab by remember { mutableStateOf(MainTab.SPEAK) }
-    var showSettings by remember { mutableStateOf(false) }
+    var activeSubScreen by remember { mutableStateOf(SubScreen.NONE) }
+    var previousSubScreen by remember { mutableStateOf(SubScreen.NONE) }
     var showLargeMode by remember { mutableStateOf(false) }
     var showDrawPad by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -93,13 +168,32 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
         }
     }
 
+    val allCatalog = remember(customPacks) { viewModel.modelManager.allCatalogItems() }
+
     MuteAidTheme(themeMode = settings.themeMode) {
-        if (showSettings) {
-            SettingsScreen(
+        when (activeSubScreen) {
+            SubScreen.SETTINGS -> SettingsScreen(
                 settings = settings,
+                profiles = profiles,
                 availableVoices = availableVoices,
+                installedNeuralCount = installedPackIds.size,
+                loadedNeuralPackName = loadedNeuralPackName,
                 customWords = customWords,
-                onBack = { showSettings = false },
+                onBack = { activeSubScreen = SubScreen.NONE },
+                onOpenVoicePacks = {
+                    previousSubScreen = SubScreen.SETTINGS
+                    activeSubScreen = SubScreen.VOICE_PACKS
+                },
+                onOpenGlossary = {
+                    previousSubScreen = SubScreen.SETTINGS
+                    activeSubScreen = SubScreen.GLOSSARY
+                },
+                onSetSpokenLanguage = viewModel::setSpokenLanguage,
+                onSetHomeLanguage = viewModel::setHomeLanguage,
+                onSetBilingualBridge = viewModel::setBilingualBridgeMode,
+                onActivateProfile = viewModel::activateProfile,
+                onAddProfile = viewModel::addProfile,
+                onDeleteProfile = viewModel::deleteProfile,
                 onUpdateSettings = viewModel::updateSettings,
                 onSelectVoiceAndPreview = viewModel::selectVoiceAndPreview,
                 onPreviewVoice = viewModel::previewCurrentVoice,
@@ -110,23 +204,44 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                 onRemoveCustomWord = viewModel::removeCustomWord,
                 onResetLearned = viewModel::resetLearnedPredictions
             )
-        } else {
-            Scaffold(
+
+            SubScreen.VOICE_PACKS -> VoicePacksScreen(
+                catalog = allCatalog,
+                installedIds = installedPackIds,
+                downloadProgress = downloadProgress,
+                settings = settings,
+                onBack = { activeSubScreen = previousSubScreen },
+                onDownload = viewModel::downloadNeuralPack,
+                onSelectTtsPack = viewModel::selectNeuralPack,
+                onSelectAsrPack = viewModel::selectAsrPack,
+                onDeletePack = viewModel::deleteNeuralPack,
+                onImportLocalOnnx = viewModel::importLocalOnnxVoice
+            )
+
+            SubScreen.GLOSSARY -> GlossaryScreen(
+                onBack = { activeSubScreen = previousSubScreen }
+            )
+
+            SubScreen.NONE -> Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
                     TopAppBar(
                         title = {
-                            Text(
-                                text = when (currentTab) {
-                                    MainTab.SPEAK -> "MuteAid"
-                                    MainTab.PHRASES -> "Saved Phrases"
-                                    MainTab.HISTORY -> "Recent History"
-                                },
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MuteAidBrandIcon(size = 30.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = when (currentTab) {
+                                        MainTab.SPEAK -> "MuteAid"
+                                        MainTab.PHRASES -> "Phrases"
+                                        MainTab.VOICE_PREP -> "Voice Prep"
+                                        MainTab.HISTORY -> "History"
+                                    },
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         },
                         actions = {
-                            // Spoken-style Attention Alert button (chime + flashlight blink)
                             FilledTonalIconButton(
                                 onClick = { viewModel.triggerAttentionAlert() },
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -162,7 +277,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                                 )
                             }
 
-                            IconButton(onClick = { showSettings = true }) {
+                            IconButton(onClick = { activeSubScreen = SubScreen.SETTINGS }) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = "Settings"
@@ -186,6 +301,24 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                             label = { Text(MainTab.PHRASES.label) }
                         )
                         NavigationBarItem(
+                            selected = currentTab == MainTab.VOICE_PREP,
+                            onClick = { currentTab = MainTab.VOICE_PREP },
+                            icon = {
+                                BadgedBox(
+                                    badge = {
+                                        if (isListeningMode || harvestQueue.isNotEmpty()) {
+                                            Badge {
+                                                Text(if (isListeningMode) "ON" else harvestQueue.size.toString())
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                                }
+                            },
+                            label = { Text(MainTab.VOICE_PREP.label) }
+                        )
+                        NavigationBarItem(
                             selected = currentTab == MainTab.HISTORY,
                             onClick = { currentTab = MainTab.HISTORY },
                             icon = { Icon(Icons.Default.History, contentDescription = null) },
@@ -200,10 +333,13 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                         inputText = inputText,
                         selectedContext = selectedContext,
                         predictions = predictions,
+                        transliterations = transliterations,
                         settings = settings,
                         isSpeaking = isSpeaking,
                         isVolumeLow = isVolumeLow,
                         ttsError = ttsError,
+                        loadedNeuralPackName = loadedNeuralPackName,
+                        isListeningMode = isListeningMode,
                         onInputChanged = viewModel::onInputChanged,
                         onSpeakClick = viewModel::speakCurrentInput,
                         onStopClick = viewModel::stopSpeaking,
@@ -212,7 +348,11 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                         onSavePhraseClick = { viewModel.saveCurrentInputAsPhrase() },
                         onContextSelected = viewModel::selectContext,
                         onPredictionTapped = viewModel::onPredictionTapped,
+                        onTransliterationTapped = viewModel::onTransliterationTapped,
                         onPunctuationTapped = viewModel::onPunctuationTapped,
+                        onVoiceStyleSelected = viewModel::setVoiceStyle,
+                        onOpenLanguageSheet = { showLanguageDialog = true },
+                        onStopListeningMode = viewModel::stopListeningMode,
                         onBoostVolume = viewModel::boostVolume,
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -220,16 +360,52 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                     MainTab.PHRASES -> SavedPhrasesScreen(
                         phrases = savedPhrases,
                         settings = settings,
+                        isRecordingBankClip = isRecordingBankClip,
+                        recordingPhraseId = recordingPhraseId,
                         onPhraseTapped = { phrase ->
                             val switchToSpeak = viewModel.onSavedPhraseTapped(phrase)
                             if (switchToSpeak) {
                                 currentTab = MainTab.SPEAK
                             }
                         },
-                        onAddPhrase = viewModel::addSavedPhrase,
+                        onAddPhrase = { txt, cat -> viewModel.addSavedPhrase(txt, cat) },
                         onUpdatePhrase = viewModel::updateSavedPhrase,
                         onDeletePhrase = viewModel::deleteSavedPhrase,
                         onMovePhrase = viewModel::moveSavedPhrase,
+                        onStartRecordBankVoice = viewModel::startRecordingBankVoice,
+                        onStopRecordBankVoice = viewModel::stopRecordingBankVoice,
+                        onRemoveBankVoice = viewModel::removeBankVoiceClip,
+                        onImportLanguagePack = viewModel::importLanguageStarterPhrases,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+
+                    MainTab.VOICE_PREP -> VoicePrepScreen(
+                        settings = settings,
+                        isListeningMode = isListeningMode,
+                        listeningStatus = listeningStatus,
+                        lastTranscript = lastListeningTranscript,
+                        importedFileName = importedFileName,
+                        parsedExport = parsedExport,
+                        harvestQueue = harvestQueue,
+                        onStartListening = viewModel::startListeningMode,
+                        onStopListening = viewModel::stopListeningMode,
+                        onToggleMessageBanking = { enabled ->
+                            viewModel.updateSettings { it.copy(messageBankingInListeningMode = enabled) }
+                        },
+                        onOpenVoicePacks = {
+                            previousSubScreen = SubScreen.NONE
+                            activeSubScreen = SubScreen.VOICE_PACKS
+                        },
+                        onFilePicked = viewModel::inspectImportFile,
+                        onExtractPhrases = viewModel::extractPhrasesFromParsedExport,
+                        onToggleHarvestItem = viewModel::toggleHarvestItem,
+                        onUpdateHarvestCategory = viewModel::updateHarvestCategory,
+                        onDismissHarvestItem = viewModel::dismissHarvestItem,
+                        onPreviewHarvestPhrase = { h ->
+                            viewModel.speakText(h.text, recordAndLearn = false, voiceClipPath = h.audioClipPath)
+                        },
+                        onApproveSelected = viewModel::approveSelectedHarvestPhrases,
+                        onClearQueue = viewModel::clearHarvestQueue,
                         modifier = Modifier.padding(innerPadding)
                     )
 
@@ -254,6 +430,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
             ShowLargeOverlay(
                 text = inputText,
                 fallbackText = history.firstOrNull()?.text.orEmpty(),
+                spokenLanguage = settings.spokenLanguage,
                 onSpeak = { viewModel.speakText(it, recordAndLearn = false) },
                 onDismiss = { showLargeMode = false }
             )
@@ -264,5 +441,146 @@ fun MuteAidApp(viewModel: MuteAidViewModel = viewModel()) {
                 onDismiss = { showDrawPad = false }
             )
         }
+
+        if (showLanguageDialog) {
+            QuickLanguageProfileDialog(
+                activeLanguage = settings.spokenLanguage,
+                homeLanguage = settings.homeLanguage,
+                bilingualBridge = settings.bilingualBridgeMode,
+                profiles = profiles,
+                activeProfileId = settings.activeProfileId,
+                onSelectLanguage = {
+                    viewModel.setSpokenLanguage(it)
+                    showLanguageDialog = false
+                },
+                onSelectHomeLanguage = viewModel::setHomeLanguage,
+                onToggleBridge = viewModel::setBilingualBridgeMode,
+                onSelectProfile = {
+                    viewModel.activateProfile(it)
+                    showLanguageDialog = false
+                },
+                onOpenVoicePacks = {
+                    showLanguageDialog = false
+                    previousSubScreen = SubScreen.NONE
+                    activeSubScreen = SubScreen.VOICE_PACKS
+                },
+                onDismiss = { showLanguageDialog = false }
+            )
+        }
     }
+}
+
+@Composable
+private fun QuickLanguageProfileDialog(
+    activeLanguage: AppLanguage,
+    homeLanguage: AppLanguage,
+    bilingualBridge: Boolean,
+    profiles: List<CommunicationProfile>,
+    activeProfileId: String,
+    onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectHomeLanguage: (AppLanguage) -> Unit,
+    onToggleBridge: (Boolean) -> Unit,
+    onSelectProfile: (CommunicationProfile) -> Unit,
+    onOpenVoicePacks: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Language, Profiles & Bridge") },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                item {
+                    Text(
+                        text = "Quick Profiles",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        profiles.forEach { prof ->
+                            FilterChip(
+                                selected = prof.id == activeProfileId,
+                                onClick = { onSelectProfile(prof) },
+                                label = { Text(prof.name) }
+                            )
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleBridge(!bilingualBridge) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Bilingual Bridge Mode", fontWeight = FontWeight.Medium)
+                            Text(
+                                text = "Show ${homeLanguage.englishName} labels on ${activeLanguage.englishName} tiles",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = bilingualBridge, onCheckedChange = onToggleBridge)
+                    }
+                    if (bilingualBridge) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AppLanguage.entries.forEach { lang ->
+                                FilterChip(
+                                    selected = homeLanguage == lang,
+                                    onClick = { onSelectHomeLanguage(lang) },
+                                    label = { Text(lang.shortBadge + " " + lang.englishName) }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                    Text(
+                        text = "Spoken Output Language (12 Languages)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                items(AppLanguage.entries, key = { it.code }) { lang ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectLanguage(lang) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = lang == activeLanguage,
+                            onClick = { onSelectLanguage(lang) }
+                        )
+                        Text(lang.fullLabel, fontWeight = if (lang == activeLanguage) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        },
+        dismissButton = {
+            TextButton(onClick = onOpenVoicePacks) { Text("Offline Voice Packs") }
+        }
+    )
 }

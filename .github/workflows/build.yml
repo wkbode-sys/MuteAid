@@ -37,6 +37,11 @@ jobs:
           keyPassword=${{ secrets.KEY_PASSWORD }}
           EOF
 
+      - name: Fetch Sherpa-ONNX 2.0.4 Android AAR
+        run: |
+          mkdir -p app/libs
+          curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar" -o app/libs/sherpa-onnx-2.0.4.aar
+
       - name: Build Release APK & App Bundle
         run: gradle assembleRelease bundleRelease --no-daemon
 

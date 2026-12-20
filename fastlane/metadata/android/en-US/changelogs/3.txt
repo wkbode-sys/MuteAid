@@ -1,0 +1,9 @@
+MuteAid v2.0.0 — Speak from the heart. Be heard.
+• Brand-new Heart-Mouth-Soundwave-Ear app icon & refreshed visual identity
+• Offline Neural TTS powered by Sherpa-ONNX (Piper/VITS & Kokoro-82M) with built-in On-Device Voice Pack Downloader and local .onnx import
+• 12 Languages built in: English, Dutch (Flemish & NL), French, Portuguese, Italian, Russian, Armenian, Amharic, Chinese, Japanese, Turkish, and Persian (Farsi)
+• Dual-Label Bilingual Bridge Mode, full RTL support for Persian, bundled Noto Sans fonts (Armenian, Ethiopic, Arabic/Persian), and live Phonetic Transliteration bar
+• Contextual Profiles with automatic per-language voice pairing
+• Personal Phrase Harvesting: safely import local WhatsApp (.txt), email (.eml/.mbox), or .csv exports + "Share to MuteAid" with a private Review & Approve checklist
+• Opt-In Listening Mode (Pre-Muteness Prep) with on-device Whisper/SenseVoice ASR & optional Message Banking to save and play your real voice clips
+• In-app Plain-Language Glossary & UI polish fixes (Show Large and Draw Pad nav-bar clearance + instant sentence starters after punctuation)

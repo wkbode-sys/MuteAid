@@ -8,6 +8,7 @@ app/build/
 *.ap_
 *.dex
 *.class
+app/libs/*.aar
 
 # Local Environment & IDE
 local.properties

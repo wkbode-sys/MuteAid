@@ -30,7 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,29 +47,41 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.muteaid.aac.data.MultilingualData
+import app.muteaid.aac.data.TransliterationCandidate
+import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.PredictedWord
 import app.muteaid.aac.model.SpeakContext
+import app.muteaid.aac.model.VoiceStyleTag
+import app.muteaid.aac.ui.theme.fontFamilyForLanguage
+import app.muteaid.aac.ui.theme.fontFamilyForText
 
 @Composable
 fun SpeakScreen(
     inputText: String,
     selectedContext: SpeakContext,
     predictions: List<PredictedWord>,
+    transliterations: List<TransliterationCandidate>,
     settings: AppSettings,
     isSpeaking: Boolean,
     isVolumeLow: Boolean,
     ttsError: String?,
+    loadedNeuralPackName: String?,
+    isListeningMode: Boolean,
     onInputChanged: (String) -> Unit,
     onSpeakClick: () -> Unit,
     onStopClick: () -> Unit,
@@ -76,19 +90,63 @@ fun SpeakScreen(
     onSavePhraseClick: () -> Unit,
     onContextSelected: (SpeakContext) -> Unit,
     onPredictionTapped: (PredictedWord) -> Unit,
+    onTransliterationTapped: (TransliterationCandidate) -> Unit,
     onPunctuationTapped: (String) -> Unit,
+    onVoiceStyleSelected: (VoiceStyleTag) -> Unit,
+    onOpenLanguageSheet: () -> Unit,
+    onStopListeningMode: () -> Unit,
     onBoostVolume: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val large = settings.largePrint
+    val spokenLang = settings.spokenLanguage
+    val homeLang = settings.homeLanguage
+    val spokenFont = fontFamilyForLanguage(spokenLang)
+    val homeFont = fontFamilyForLanguage(homeLang)
+    val isRtl = spokenLang.isRtl
+    val placeholder = MultilingualData.getPack(spokenLang).composerPlaceholder
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (ttsError != null) {
+        if (isListeningMode) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(
+                            Icons.Default.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Listening Mode is ON (local mic)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    TextButton(onClick = onStopListeningMode) {
+                        Text("Stop", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        if (ttsError != null && loadedNeuralPackName == null) {
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer,
                 shape = RoundedCornerShape(12.dp),
@@ -151,32 +209,145 @@ fun SpeakScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = onInputChanged,
-                    placeholder = {
+                // Active Language / Bilingual Bridge / Neural Voice / Style Status Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = onOpenLanguageSheet,
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Translate,
+                                contentDescription = "Switch language or profile",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = if (settings.bilingualBridgeMode && homeLang != spokenLang) {
+                                    "${homeLang.shortBadge} → ${spokenLang.shortBadge}"
+                                } else {
+                                    "${spokenLang.flag} ${spokenLang.nativeName}"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    if (loadedNeuralPackName != null) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "Neural Offline",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    // Voice style tag selector (Normal / Whisper / Happy)
+                    VoiceStyleTag.entries.forEach { tag ->
+                        val active = settings.voiceStyleTag == tag
+                        Surface(
+                            onClick = { onVoiceStyleSelected(tag) },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) MaterialTheme.colorScheme.tertiaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = tag.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                color = if (active) MaterialTheme.colorScheme.onTertiaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                ) {
+                    OutlinedTextField(
+                        value = inputText,
+                        onValueChange = onInputChanged,
+                        placeholder = {
+                            Text(
+                                text = placeholder,
+                                fontFamily = spokenFont,
+                                fontSize = if (large) 19.sp else 15.sp
+                            )
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = fontFamilyForText(inputText, spokenLang),
+                            fontSize = if (large) 24.sp else 19.sp,
+                            lineHeight = if (large) 30.sp else 25.sp,
+                            textDirection = if (isRtl) TextDirection.Rtl else TextDirection.ContentOrLtr
+                        ),
+                        maxLines = 4,
+                        minLines = 2,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { onSpeakClick() }),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // Live Phonetic Transliteration Bar (for Chinese, Japanese, Russian, Armenian, Amharic, Persian)
+                if (transliterations.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "Tap predicted words below or type here...",
-                            fontSize = if (large) 20.sp else 16.sp
+                            text = "Script:",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
                         )
-                    },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = if (large) 24.sp else 19.sp,
-                        lineHeight = if (large) 30.sp else 25.sp
-                    ),
-                    maxLines = 4,
-                    minLines = 2,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { onSpeakClick() }),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        transliterations.forEach { cand ->
+                            Surface(
+                                onClick = { onTransliterationTapped(cand) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "${cand.nativeText} (${cand.latinHint})",
+                                    fontFamily = spokenFont,
+                                    fontSize = if (large) 18.sp else 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
 
                 // Primary Speak / Stop + Editing Controls
                 Row(
@@ -251,7 +422,12 @@ fun SpeakScreen(
                     }
                 }
 
-                // Quick punctuation strip
+                // Quick punctuation strip (locale-aware for Persian/CJK!)
+                val punctList = when (spokenLang) {
+                    AppLanguage.PERSIAN -> listOf(".", "؟", "!", "،")
+                    AppLanguage.CHINESE, AppLanguage.JAPANESE -> listOf("。", "？", "！", "、")
+                    else -> listOf(".", "?", "!", ",")
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -262,7 +438,7 @@ fun SpeakScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    listOf(".", "?", "!", ",").forEach { punct ->
+                    punctList.forEach { punct ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -282,7 +458,7 @@ fun SpeakScreen(
             }
         }
 
-        // Context Selector (Spoken-style situational vocabulary switch)
+        // Context Selector (Everyday / Faith / Home / Medical / etc.)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -304,7 +480,7 @@ fun SpeakScreen(
             }
         }
 
-        // Scrollable Predictive Word Grid
+        // Scrollable Predictive Word Grid (with Dual-Label Bilingual Bridge tiles!)
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (large) 2 else 3),
             verticalArrangement = Arrangement.spacedBy(if (settings.wordDividers) 8.dp else 4.dp),
@@ -314,9 +490,11 @@ fun SpeakScreen(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            items(predictions, key = { it.word.lowercase() }) { item ->
+            items(predictions, key = { "${it.word.lowercase()}_${it.secondaryLabel.orEmpty()}" }) { item ->
                 PredictionTile(
                     predicted = item,
+                    spokenLanguage = spokenLang,
+                    homeLanguage = homeLang,
                     largePrint = large,
                     showIcon = settings.showPredictionIcons,
                     showDivider = settings.wordDividers,
@@ -330,6 +508,8 @@ fun SpeakScreen(
 @Composable
 private fun PredictionTile(
     predicted: PredictedWord,
+    spokenLanguage: AppLanguage,
+    homeLanguage: AppLanguage,
     largePrint: Boolean,
     showIcon: Boolean,
     showDivider: Boolean,
@@ -352,6 +532,8 @@ private fun PredictionTile(
         MaterialTheme.colorScheme.surface
     }
 
+    val hasDualLabel = !predicted.secondaryLabel.isNullOrBlank()
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
@@ -360,34 +542,52 @@ private fun PredictionTile(
         tonalElevation = if (showDivider) 1.dp else 0.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (largePrint) 66.dp else 54.dp)
+            .heightIn(min = if (largePrint) 72.dp else if (hasDualLabel) 62.dp else 54.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 10.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                if (showIcon && predicted.icon != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (showIcon && predicted.icon != null) {
+                        Text(
+                            text = predicted.icon,
+                            fontSize = if (largePrint) 19.sp else 15.sp
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
                     Text(
-                        text = predicted.icon,
-                        fontSize = if (largePrint) 20.sp else 16.sp
+                        text = predicted.word,
+                        fontFamily = fontFamilyForText(predicted.word, spokenLanguage),
+                        fontSize = if (largePrint) 20.sp else 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.width(5.dp))
                 }
-                Text(
-                    text = predicted.word,
-                    fontSize = if (largePrint) 21.sp else 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+
+                if (hasDualLabel) {
+                    Text(
+                        text = predicted.secondaryLabel!!,
+                        fontFamily = fontFamilyForLanguage(homeLanguage),
+                        fontSize = if (largePrint) 14.sp else 11.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             if (predicted.isPersonal) {

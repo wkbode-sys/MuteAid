@@ -9,16 +9,39 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import app.muteaid.aac.model.AppLanguage
+import app.muteaid.aac.model.NeuralPackCatalogItem
+import app.muteaid.aac.model.TtsEngineMode
 import app.muteaid.aac.model.VoiceOption
+import app.muteaid.aac.model.VoiceStyleTag
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 import java.util.UUID
 
-class SpeechController(private val context: Context) {
+/**
+ * Unified offline speech coordinator:
+ * 1) Plays real-voice Message Banking clips when attached to a phrase
+ * 2) Synthesizes with Sherpa-ONNX Offline Neural TTS (Piper/VITS & Kokoro) when installed & selected
+ * 3) Falls back seamlessly to Android's built-in TextToSpeech with per-language locale/voice pairing
+ */
+class SpeechController(
+    private val context: Context,
+    val modelManager: NeuralModelManager,
+    val voiceBank: VoiceBankController
+) {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val sherpaTts = SherpaTtsEngine(modelManager)
     private var tts: TextToSpeech? = null
     private var voiceMap: Map<String, Voice> = emptyMap()
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -26,8 +49,13 @@ class SpeechController(private val context: Context) {
     private val _isReady = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
-    private val _isSpeaking = MutableStateFlow(false)
-    val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
+    private val _systemSpeaking = MutableStateFlow(false)
+    val isSpeaking: StateFlow<Boolean> = combine(
+        _systemSpeaking,
+        sherpaTts.isSpeaking,
+        voiceBank.isPlayingClip
+    ) { sys, neural, clip -> sys || neural || clip }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     private val _availableVoices = MutableStateFlow<List<VoiceOption>>(emptyList())
     val availableVoices: StateFlow<List<VoiceOption>> = _availableVoices.asStateFlow()
@@ -35,9 +63,15 @@ class SpeechController(private val context: Context) {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    val loadedNeuralPackName: StateFlow<String?> = sherpaTts.loadedPackName
+
     private var pendingVoiceName: String? = null
     private var pendingRate: Float = 1.0f
     private var pendingPitch: Float = 1.0f
+    private var pendingLanguage: AppLanguage = AppLanguage.ENGLISH
+    private var pendingEngineMode: TtsEngineMode = TtsEngineMode.AUTO
+    private var pendingNeuralPack: NeuralPackCatalogItem? = null
+    private var pendingStyleTag: VoiceStyleTag = VoiceStyleTag.NORMAL
 
     init {
         initTts()
@@ -55,39 +89,32 @@ class SpeechController(private val context: Context) {
                 )
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
-                        _isSpeaking.value = true
+                        _systemSpeaking.value = true
                     }
 
                     override fun onDone(utteranceId: String?) {
-                        _isSpeaking.value = false
+                        _systemSpeaking.value = false
                         abandonAudioFocus()
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        _isSpeaking.value = false
+                        _systemSpeaking.value = false
                         abandonAudioFocus()
                     }
 
                     override fun onError(utteranceId: String?, errorCode: Int) {
-                        _isSpeaking.value = false
+                        _systemSpeaking.value = false
                         abandonAudioFocus()
                     }
                 })
 
-                val defaultLang = engine.setLanguage(Locale.getDefault())
-                if (defaultLang == TextToSpeech.LANG_MISSING_DATA ||
-                    defaultLang == TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    engine.setLanguage(Locale.US)
-                }
-
                 loadVoices(engine)
-                applySettings(pendingVoiceName, pendingRate, pendingPitch)
+                applySystemVoiceAndLocale(engine)
                 _errorMessage.value = null
                 _isReady.value = true
             } else {
-                _errorMessage.value = "Text-to-speech engine could not be initialized. Check Android Speech settings."
+                _errorMessage.value = "Android TTS unavailable — you can still use downloaded Offline Neural voices."
                 _isReady.value = false
             }
         }
@@ -102,10 +129,8 @@ class SpeechController(private val context: Context) {
 
     private fun loadVoices(engine: TextToSpeech) {
         val voices = runCatching { engine.voices?.toList().orEmpty() }.getOrDefault(emptyList())
-        val deviceLang = Locale.getDefault().language
-        val deviceCountry = Locale.getDefault().country
+        val activeLang = pendingLanguage.code
 
-        // Filter out broken/not-installed voices where possible
         val usable = voices.filter { v ->
             val features = v.features ?: emptySet()
             !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
@@ -113,10 +138,8 @@ class SpeechController(private val context: Context) {
 
         voiceMap = usable.associateBy { it.name }
 
-        // Group and label nicely per locale so users see clean names instead of raw engine IDs
         val sorted = usable.sortedWith(
-            compareByDescending<Voice> { it.locale.language == deviceLang && it.locale.country == deviceCountry }
-                .thenByDescending { it.locale.language == deviceLang }
+            compareByDescending<Voice> { it.locale.language.equals(activeLang, ignoreCase = true) }
                 .thenByDescending { it.quality }
                 .thenByDescending { !it.isNetworkConnectionRequired }
                 .thenBy { it.locale.displayName }
@@ -139,7 +162,8 @@ class SpeechController(private val context: Context) {
                 displayName = "$localeTag • Voice $idx",
                 localeDisplay = "$qualityTag • $modeTag",
                 isOffline = !v.isNetworkConnectionRequired,
-                quality = v.quality
+                quality = v.quality,
+                languageCode = v.locale.language.lowercase()
             )
         }
 
@@ -152,39 +176,139 @@ class SpeechController(private val context: Context) {
         return if (country.isNotBlank()) "$lang ($country)" else lang
     }
 
-    fun applySettings(voiceName: String?, rate: Float, pitch: Float) {
+    fun applySettings(
+        voiceName: String?,
+        rate: Float,
+        pitch: Float,
+        language: AppLanguage,
+        engineMode: TtsEngineMode,
+        neuralPack: NeuralPackCatalogItem?,
+        styleTag: VoiceStyleTag
+    ) {
         pendingVoiceName = voiceName
         pendingRate = rate.coerceIn(0.4f, 2.2f)
         pendingPitch = pitch.coerceIn(0.5f, 1.8f)
+        pendingLanguage = language
+        pendingEngineMode = engineMode
+        pendingNeuralPack = neuralPack
+        pendingStyleTag = styleTag
 
         val engine = tts ?: return
-        engine.setSpeechRate(pendingRate)
-        engine.setPitch(pendingPitch)
-        if (!voiceName.isNullOrBlank()) {
-            voiceMap[voiceName]?.let { voice ->
+        applySystemVoiceAndLocale(engine)
+    }
+
+    private fun applySystemVoiceAndLocale(engine: TextToSpeech) {
+        val effRate = (pendingRate * pendingStyleTag.rateMult).coerceIn(0.45f, 2.2f)
+        val effPitch = (pendingPitch * pendingStyleTag.pitchMult).coerceIn(0.55f, 1.8f)
+        engine.setSpeechRate(effRate)
+        engine.setPitch(effPitch)
+
+        if (!pendingVoiceName.isNullOrBlank()) {
+            voiceMap[pendingVoiceName]?.let { voice ->
                 runCatching { engine.voice = voice }
+                return
+            }
+        }
+
+        // Otherwise automatically select the best installed system voice matching the active language
+        val bestForLang = voiceMap.values
+            .filter { it.locale.language.equals(pendingLanguage.code, ignoreCase = true) }
+            .sortedWith(
+                compareByDescending<Voice> { it.locale.toLanguageTag().equals(pendingLanguage.bcp47, ignoreCase = true) }
+                    .thenByDescending { !it.isNetworkConnectionRequired }
+                    .thenByDescending { it.quality }
+            )
+            .firstOrNull()
+
+        if (bestForLang != null) {
+            runCatching { engine.voice = bestForLang }
+        } else {
+            val locale = Locale.forLanguageTag(pendingLanguage.bcp47)
+            val res = engine.setLanguage(locale)
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                engine.setLanguage(Locale(pendingLanguage.code))
             }
         }
     }
 
-    fun speak(text: String, interrupt: Boolean = true) {
-        val cleaned = text.trim()
+    fun speak(
+        text: String,
+        interrupt: Boolean = true,
+        voiceClipPath: String? = null
+    ) {
+        // 1. If the phrase has a real-voice Message Banking clip, play it directly!
+        if (!voiceClipPath.isNullOrBlank()) {
+            stop()
+            requestAudioFocus()
+            voiceBank.playClip(voiceClipPath) {
+                abandonAudioFocus()
+            }
+            return
+        }
+
+        val raw = text.trim()
+        if (raw.isEmpty()) return
+
+        // Detect optional inline emotion tags like [whisper] or [happy]
+        var inlineStyle = pendingStyleTag
+        var cleaned = raw
+        if (cleaned.startsWith("[whisper]", ignoreCase = true)) {
+            inlineStyle = VoiceStyleTag.WHISPER
+            cleaned = cleaned.substring(9).trim()
+        } else if (cleaned.startsWith("[happy]", ignoreCase = true)) {
+            inlineStyle = VoiceStyleTag.HAPPY
+            cleaned = cleaned.substring(7).trim()
+        }
         if (cleaned.isEmpty()) return
+
+        val effRate = (pendingRate * inlineStyle.rateMult).coerceIn(0.45f, 2.2f)
+        val effPitch = (pendingPitch * inlineStyle.pitchMult).coerceIn(0.55f, 1.8f)
+        val volumeGain = if (inlineStyle == VoiceStyleTag.WHISPER) 0.55f else 1.0f
+
+        // 2. Try Sherpa-ONNX Offline Neural TTS when enabled and a matching neural pack is installed
+        val neuralCandidate = pendingNeuralPack
+        val shouldUseNeural = neuralCandidate != null &&
+            modelManager.isInstalled(neuralCandidate.id) &&
+            (pendingEngineMode == TtsEngineMode.SHERPA_NEURAL || pendingEngineMode == TtsEngineMode.AUTO)
+
+        if (shouldUseNeural && neuralCandidate != null) {
+            if (interrupt) stop()
+            requestAudioFocus()
+            sherpaTts.speak(
+                text = cleaned,
+                pack = neuralCandidate,
+                speed = effRate,
+                pitch = effPitch,
+                volumeGain = volumeGain,
+                onComplete = { abandonAudioFocus() }
+            )
+            return
+        }
+
+        // 3. Fallback to Android System TTS
         val engine = tts ?: return
         if (!_isReady.value) return
+        if (interrupt) {
+            sherpaTts.stop()
+            voiceBank.stopPlayback()
+        }
 
+        engine.setSpeechRate(effRate)
+        engine.setPitch(effPitch)
         requestAudioFocus()
         val queueMode = if (interrupt) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
         val utteranceId = UUID.randomUUID().toString()
         val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain)
         }
         engine.speak(cleaned, queueMode, params, utteranceId)
     }
 
     fun stop() {
         tts?.stop()
-        _isSpeaking.value = false
+        sherpaTts.stop()
+        voiceBank.stopPlayback()
+        _systemSpeaking.value = false
         abandonAudioFocus()
     }
 
@@ -209,7 +333,6 @@ class SpeechController(private val context: Context) {
         runCatching {
             activityContext.startActivity(installIntent)
         }.onFailure {
-            // Fallback to Android Accessibility / TTS Settings
             runCatching {
                 val settingsIntent = Intent("com.android.settings.TTS_SETTINGS")
                 activityContext.startActivity(settingsIntent)
@@ -237,7 +360,9 @@ class SpeechController(private val context: Context) {
 
     fun release() {
         stop()
+        sherpaTts.release()
         tts?.shutdown()
         tts = null
+        scope.cancel()
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.HistoryEntry
+import app.muteaid.aac.ui.theme.fontFamilyForText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -133,6 +134,7 @@ fun HistoryScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = entry.text,
+                                    fontFamily = fontFamilyForText(entry.text, settings.spokenLanguage),
                                     fontSize = if (large) 21.sp else 16.sp,
                                     fontWeight = FontWeight.Medium
                                 )

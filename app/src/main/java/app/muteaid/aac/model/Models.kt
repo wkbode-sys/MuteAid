@@ -2,6 +2,41 @@ package app.muteaid.aac.model
 
 import java.util.UUID
 
+enum class AppLanguage(
+    val code: String,
+    val englishName: String,
+    val nativeName: String,
+    val bcp47: String,
+    val flag: String,
+    val isRtl: Boolean = false,
+    val usesSpaces: Boolean = true,
+    val supportsTransliteration: Boolean = false
+) {
+    ENGLISH("en", "English", "English", "en-US", "🇬🇧"),
+    DUTCH("nl", "Dutch", "Nederlands", "nl-BE", "🇧🇪"),
+    FRENCH("fr", "French", "Français", "fr-FR", "🇫🇷"),
+    PORTUGUESE("pt", "Portuguese", "Português", "pt-BR", "🇧🇷"),
+    ITALIAN("it", "Italian", "Italiano", "it-IT", "🇮🇹"),
+    RUSSIAN("ru", "Russian", "Русский", "ru-RU", "🇷🇺", supportsTransliteration = true),
+    ARMENIAN("hy", "Armenian", "Հայերեն", "hy-AM", "🇦🇲", supportsTransliteration = true),
+    AMHARIC("am", "Amharic", "አማርኛ", "am-ET", "🇪🇹", supportsTransliteration = true),
+    CHINESE("zh", "Chinese", "中文", "zh-CN", "🇨🇳", usesSpaces = false, supportsTransliteration = true),
+    JAPANESE("ja", "Japanese", "日本語", "ja-JP", "🇯🇵", usesSpaces = false, supportsTransliteration = true),
+    TURKISH("tr", "Turkish", "Türkçe", "tr-TR", "🇹🇷"),
+    PERSIAN("fa", "Persian", "فارسی", "fa-IR", "🇮🇷", isRtl = true, supportsTransliteration = true);
+
+    val shortBadge: String
+        get() = "$flag ${code.uppercase()}"
+
+    val fullLabel: String
+        get() = if (englishName == nativeName) "$flag $englishName" else "$flag $englishName ($nativeName)"
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ENGLISH
+    }
+}
+
 enum class SpeakContext(
     val displayName: String,
     val emoji: String
@@ -35,19 +70,74 @@ enum class AttentionSound(val label: String) {
     CLEAR_ALERT("Clear Alert")
 }
 
+enum class TtsEngineMode(val label: String, val description: String) {
+    AUTO("Smart Auto", "Uses downloaded offline neural voice for active language, otherwise Android TTS"),
+    SHERPA_NEURAL("Offline Neural (Sherpa-ONNX)", "Uses Piper/VITS & Kokoro neural voices locally"),
+    SYSTEM_TTS("Android System TTS", "Uses voices installed on your Android device")
+}
+
+enum class VoiceStyleTag(val label: String, val tagPrefix: String, val rateMult: Float, val pitchMult: Float) {
+    NORMAL("Natural", "", 1.0f, 1.0f),
+    WHISPER("Quiet / Whisper", "[whisper]", 0.88f, 0.90f),
+    HAPPY("Warm / Bright", "[happy]", 1.06f, 1.08f)
+}
+
+enum class NeuralPackKind(val label: String) {
+    PIPER_VITS("Piper VITS Voice"),
+    KOKORO("Kokoro Neural Voice"),
+    WHISPER_ASR("Whisper Offline Speech-to-Text"),
+    SENSE_VOICE_ASR("SenseVoice Multilingual ASR"),
+    LOCAL_ONNX("Imported Local ONNX Voice")
+}
+
+data class NeuralPackCatalogItem(
+    val id: String,
+    val displayName: String,
+    val languageCode: String,
+    val localeTag: String,
+    val kind: NeuralPackKind,
+    val sizeMb: Int,
+    val downloadUrl: String,
+    val description: String,
+    val speakerId: Int = 0
+)
+
+data class PackDownloadProgress(
+    val packId: String,
+    val progress: Float, // 0f..1f, negative for indeterminate
+    val statusText: String
+)
+
+data class CommunicationProfile(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val spokenLanguage: AppLanguage,
+    val homeLanguage: AppLanguage = spokenLanguage,
+    val bilingualBridgeMode: Boolean = false,
+    val systemVoiceName: String? = null,
+    val neuralPackId: String? = null
+)
+
 data class PredictedWord(
     val word: String,
     val icon: String? = null,
-    val isPersonal: Boolean = false
+    val isPersonal: Boolean = false,
+    val secondaryLabel: String? = null
 )
 
 data class SavedPhrase(
     val id: String = UUID.randomUUID().toString(),
     val text: String,
-    val category: String = "Essentials"
+    val category: String = "Essentials",
+    val languageCode: String = "en",
+    val voiceClipPath: String? = null,
+    val secondaryLabel: String? = null
 ) {
     val isIncompleteStarter: Boolean
         get() = text.trimEnd().endsWith("...")
+
+    val hasVoiceClip: Boolean
+        get() = !voiceClipPath.isNullOrBlank()
 }
 
 data class HistoryEntry(
@@ -61,7 +151,24 @@ data class VoiceOption(
     val displayName: String,
     val localeDisplay: String,
     val isOffline: Boolean,
-    val quality: Int
+    val quality: Int,
+    val languageCode: String = ""
+)
+
+enum class HarvestSource(val label: String) {
+    CHAT_IMPORT("Chat / Email Export"),
+    LISTENING_MODE("Listening Mode"),
+    SHARED_TEXT("Shared to MuteAid")
+}
+
+data class HarvestedPhrase(
+    val id: String = UUID.randomUUID().toString(),
+    val text: String,
+    val count: Int = 1,
+    val source: HarvestSource = HarvestSource.CHAT_IMPORT,
+    val suggestedCategory: String = "Everyday",
+    val audioClipPath: String? = null,
+    val selected: Boolean = true
 )
 
 data class AppSettings(
@@ -77,5 +184,18 @@ data class AppSettings(
     val keepSavedPhrasesOpen: Boolean = false,
     val savedPhraseTapSpeaks: Boolean = true,
     val attentionSound: AttentionSound = AttentionSound.GENTLE_CHIME,
-    val attentionFlashlight: Boolean = true
+    val attentionFlashlight: Boolean = true,
+    // v2.0.0 Multilingual, Neural TTS & Prep settings
+    val spokenLanguage: AppLanguage = AppLanguage.ENGLISH,
+    val homeLanguage: AppLanguage = AppLanguage.ENGLISH,
+    val bilingualBridgeMode: Boolean = false,
+    val showTransliterationBar: Boolean = true,
+    val ttsEngineMode: TtsEngineMode = TtsEngineMode.AUTO,
+    val selectedNeuralPackId: String? = null,
+    val selectedAsrPackId: String? = null,
+    val voiceStyleTag: VoiceStyleTag = VoiceStyleTag.NORMAL,
+    val messageBankingInListeningMode: Boolean = false,
+    val activeProfileId: String = "profile_en_default",
+    val voiceByLanguage: Map<String, String> = emptyMap(),
+    val neuralPackByLanguage: Map<String, String> = emptyMap()
 )

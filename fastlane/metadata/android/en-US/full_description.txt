@@ -1,13 +1,15 @@
-MuteAid is a completely free, ad-free, offline-capable text-to-speech (AAC) app designed for teens and adults who have lost their voice or have trouble speaking.
+MuteAid is a completely free, ad-free, open-source Augmentative and Alternative Communication (AAC) text-to-speech app designed for anyone who has temporarily or permanently lost their voice.
 
-No subscriptions, no time limits, no accounts, and no tracking.
+Speak from the heart. Be heard.
 
-Key Features:
-• Tap-to-Talk with Adaptive Word Predictions: Build sentences quickly with scrollable next-word suggestions that learn your phrasing privately on your device.
-• Situational Contexts: Switch between Everyday, Home, Medical, Food & Drink, Shopping, Urgent, Feelings, and Work to prioritize helpful words instantly.
-• Saved Phrases & Sentence Starters: Store your go-to phrases in custom categories, including incomplete starters (like "I would like...") that open ready to finish with predictions.
-• Attention Alert: A one-tap chime with optional flashlight blink to get someone's attention in noisy environments.
-• Show Large Mode: Display your message in giant high-contrast text with a 180-degree screen flip for showing someone across a table or counter.
-• Write & Draw Pad: Full-screen finger canvas for quick handwritten notes or sketches.
-• Recent History: Tap any recent sentence to repeat it immediately.
-• Natural Android Voices & Accessibility: Use any voice installed on your phone, adjust speed and pitch, enable Large Print, Word Dividers, Dark Mode, Speak-as-you-type modes, and Custom Vocabulary.
+KEY FEATURES
+• Offline Neural TTS (Sherpa-ONNX / Piper / Kokoro): Download lightweight offline neural voice packs only for the languages you need — or import local .onnx voices — alongside full Android System TTS support.
+• 12 Languages & Bilingual Bridge Mode: Built-in starter vocabularies and phrases for English, Dutch, French, Portuguese, Italian, Russian, Armenian, Amharic, Chinese, Japanese, Turkish, and Persian (Farsi). Turn on Dual-Label Bilingual Bridge Mode to tap in your home language while speaking fluently in another.
+• Full RTL, Bundled Noto Fonts & Phonetic Transliteration: Proper right-to-left layout for Persian, bundled Noto Sans fonts for Armenian, Amharic, and Persian (zero blank boxes), plus a live phonetic transliteration bar for non-Latin scripts.
+• Adaptive On-Device Word Predictions & Contextual Profiles: Learns your phrasing privately in any Unicode script, with one-tap Everyday, Faith, Home, Medical, Food & Drink, Shopping, Urgent, Feelings, and Work tabs and per-profile language + voice pairing.
+• Personal Phrase Harvesting (100% On-Device): Safely import exported WhatsApp chats (.txt), emails (.eml/.mbox), or .csv files — or use "Share to MuteAid" — to extract your recurring phrases into a private Review & Approve checklist. Zero background scraping.
+• Opt-In Listening Mode & Message Banking: Prepare while you still have your voice. Capture everyday catchphrases locally with a clear persistent notification (raw audio discarded immediately unless you opt into Message Banking), or record short clips of your actual voice onto any Saved Phrase.
+• Attention Alert, Full-Screen Show Large (180° Flip), Write/Draw Pad & Plain-Language Glossary.
+
+PRIVACY FIRST
+Zero accounts. Zero ads. Zero analytics. Zero cloud uploads. Every prediction, phrase, and banked voice clip stays strictly on your device.

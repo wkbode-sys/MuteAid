@@ -1,14 +1,15 @@
 package app.muteaid.aac.data
 
+import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.PredictedWord
 import app.muteaid.aac.model.SpeakContext
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Adaptive on-device predictive text engine modeled after Spoken AAC.
- * Combines curated conversational transitions, context-aware vocabulary,
- * minimalistic visual cue icons, custom user words, and real-time n-gram learning.
+ * Adaptive multilingual on-device predictive text engine modeled after Spoken AAC.
+ * Supports 12 languages, full Unicode + CJK/Ethiopic tokenization, Bilingual Bridge dual labels,
+ * context-aware vocabulary, minimalistic visual cue icons, custom user words, and n-gram learning.
  */
 class PredictionEngine {
 
@@ -35,10 +36,10 @@ class PredictionEngine {
     }
 
     /**
-     * Learns unigrams, bigrams, and trigrams from any sentence the user speaks.
+     * Learns unigrams, bigrams, and trigrams from any sentence the user speaks or imports.
      */
     fun learnSentence(sentence: String) {
-        val tokens = tokenize(sentence)
+        val tokens = tokenizeUnicode(sentence)
         if (tokens.isEmpty()) return
 
         for (i in tokens.indices) {
@@ -58,6 +59,10 @@ class PredictionEngine {
         }
     }
 
+    fun learnBatch(sentences: List<String>) {
+        sentences.forEach { learnSentence(it) }
+    }
+
     fun clearLearnedData() {
         userWordFreq.clear()
         userBigrams.clear()
@@ -70,20 +75,48 @@ class PredictionEngine {
     fun predict(
         input: String,
         context: SpeakContext,
+        spokenLanguage: AppLanguage = AppLanguage.ENGLISH,
+        homeLanguage: AppLanguage = spokenLanguage,
+        bilingualBridgeMode: Boolean = false,
         limit: Int = 24
     ): List<PredictedWord> {
         val trimmedStart = input.trimStart()
+        val trimmedEnd = trimmedStart.trimEnd()
+        val lastNonSpace = trimmedEnd.lastOrNull()
+        val endsWithTerminalPunctuation = lastNonSpace != null && lastNonSpace in TERMINAL_PUNCTUATION
         val endsWithSpace = input.isEmpty() || input.last().isWhitespace()
-        val endsWithSentencePunctuation = trimmedStart.isNotEmpty() &&
-            trimmedStart.trimEnd().lastOrNull() in setOf('.', '?', '!') &&
-            endsWithSpace
 
-        val shouldCapitalize = trimmedStart.isEmpty() || endsWithSentencePunctuation
+        // Polish fix: immediately show sentence starters right after '.', '?', '!', etc., even without a trailing space!
+        val shouldStartNewSentence = trimmedStart.isEmpty() || endsWithTerminalPunctuation
 
-        return if (endsWithSpace) {
-            predictNextWord(trimmedStart, context, shouldCapitalize, limit)
+        val rawPredictions = if (endsWithSpace || endsWithTerminalPunctuation || !spokenLanguage.usesSpaces) {
+            predictNextWord(
+                text = trimmedStart,
+                context = context,
+                capitalize = shouldStartNewSentence,
+                spokenLanguage = spokenLanguage,
+                limit = limit
+            )
         } else {
-            predictCompletion(trimmedStart, context, limit)
+            predictCompletion(
+                text = trimmedStart,
+                context = context,
+                spokenLanguage = spokenLanguage,
+                homeLanguage = homeLanguage,
+                bilingualBridgeMode = bilingualBridgeMode,
+                limit = limit
+            )
+        }
+
+        if (!bilingualBridgeMode || homeLanguage == spokenLanguage) {
+            return rawPredictions
+        }
+
+        return rawPredictions.map { pw ->
+            if (pw.secondaryLabel != null) pw
+            else pw.copy(
+                secondaryLabel = MultilingualData.translateWord(pw.word, spokenLanguage, homeLanguage)
+            )
         }
     }
 
@@ -91,6 +124,7 @@ class PredictionEngine {
         text: String,
         context: SpeakContext,
         capitalize: Boolean,
+        spokenLanguage: AppLanguage,
         limit: Int
     ): List<PredictedWord> {
         val scores = linkedMapOf<String, Double>()
@@ -102,15 +136,25 @@ class PredictionEngine {
             if (personal) personalHits.add(key)
         }
 
-        val tokens = if (capitalize) emptyList() else tokenize(text)
+        val tokens = if (capitalize) emptyList() else tokenizeUnicode(text)
+        val isEnglish = spokenLanguage == AppLanguage.ENGLISH
+        val langPack = MultilingualData.getPack(spokenLanguage)
 
         if (tokens.isEmpty()) {
-            // Sentence starters: prioritize context starters + everyday starters + learned starters
-            CONTEXT_STARTERS[context].orEmpty().forEachIndexed { idx, w ->
-                addScore(w, 80.0 - idx * 2.5)
-            }
-            EVERYDAY_STARTERS.forEachIndexed { idx, w ->
-                addScore(w, 60.0 - idx * 1.5)
+            if (isEnglish) {
+                CONTEXT_STARTERS[context].orEmpty().forEachIndexed { idx, w ->
+                    addScore(w, 80.0 - idx * 2.5)
+                }
+                EVERYDAY_STARTERS.forEachIndexed { idx, w ->
+                    addScore(w, 60.0 - idx * 1.5)
+                }
+            } else {
+                langPack.contextVocab[context].orEmpty().forEachIndexed { idx, w ->
+                    addScore(w, 82.0 - idx * 2.0)
+                }
+                langPack.starters.forEachIndexed { idx, w ->
+                    addScore(w, 70.0 - idx * 1.8)
+                }
             }
             customWords.forEach { cw ->
                 addScore(cw, 45.0, personal = true)
@@ -119,7 +163,9 @@ class PredictionEngine {
                 .sortedByDescending { it.value }
                 .take(15)
                 .forEach { (w, freq) ->
-                    addScore(w, 25.0 + minOf(freq * 4.0, 40.0), personal = true)
+                    if (matchesLanguageScript(w, spokenLanguage)) {
+                        addScore(w, 25.0 + minOf(freq * 4.0, 40.0), personal = true)
+                    }
                 }
         } else {
             val last = tokens.last()
@@ -130,45 +176,48 @@ class PredictionEngine {
                 userTrigrams[prevTwo]?.forEach { (w, count) ->
                     addScore(w, 160.0 + minOf(count * 15.0, 90.0), personal = true)
                 }
-                // 2. Built-in trigrams
-                BUILTIN_TRIGRAMS[prevTwo]?.forEachIndexed { idx, w ->
-                    addScore(w, 130.0 - idx * 4.0)
+                if (isEnglish) {
+                    BUILTIN_TRIGRAMS[prevTwo]?.forEachIndexed { idx, w ->
+                        addScore(w, 130.0 - idx * 4.0)
+                    }
                 }
             }
 
-            // 3. Personal bigrams
+            // 2. Personal bigrams
             userBigrams[last]?.forEach { (w, count) ->
                 addScore(w, 110.0 + minOf(count * 12.0, 80.0), personal = true)
             }
 
-            // 4. Built-in bigrams
-            BUILTIN_BIGRAMS[last]?.forEachIndexed { idx, w ->
-                addScore(w, 95.0 - idx * 3.0)
-            }
-
-            // 5. Context vocabulary
-            CONTEXT_VOCAB[context].orEmpty().forEachIndexed { idx, w ->
-                if (w.lowercase() != last) {
-                    addScore(w, 38.0 - idx * 0.8)
+            // 3. Built-in bigrams for active language
+            if (isEnglish) {
+                BUILTIN_BIGRAMS[last]?.forEachIndexed { idx, w ->
+                    addScore(w, 95.0 - idx * 3.0)
+                }
+                CONTEXT_VOCAB[context].orEmpty().forEachIndexed { idx, w ->
+                    if (w.lowercase() != last) addScore(w, 38.0 - idx * 0.8)
+                }
+                COMMON_FOLLOWUPS.forEachIndexed { idx, w ->
+                    if (w.lowercase() != last) addScore(w, 22.0 - idx * 0.5)
+                }
+            } else {
+                langPack.bigrams[last]?.forEachIndexed { idx, w ->
+                    addScore(w, 95.0 - idx * 3.0)
+                }
+                langPack.contextVocab[context].orEmpty().forEachIndexed { idx, w ->
+                    if (w.lowercase() != last) addScore(w, 42.0 - idx * 0.9)
+                }
+                langPack.commonFollowups.forEachIndexed { idx, w ->
+                    if (w.lowercase() != last) addScore(w, 24.0 - idx * 0.6)
                 }
             }
 
-            // 6. Custom words
             customWords.forEach { cw ->
                 if (cw.lowercase() != last) {
                     addScore(cw, 30.0, personal = true)
                 }
             }
-
-            // 7. Everyday connectors and frequent words
-            COMMON_FOLLOWUPS.forEachIndexed { idx, w ->
-                if (w.lowercase() != last) {
-                    addScore(w, 22.0 - idx * 0.5)
-                }
-            }
         }
 
-        // Avoid immediate repetition of the exact same word
         val lastToken = tokens.lastOrNull()
         if (lastToken != null) {
             scores.remove(lastToken)
@@ -178,10 +227,10 @@ class PredictionEngine {
             .sortedByDescending { it.value }
             .take(limit)
             .map { (rawKey, _) ->
-                val display = formatDisplayWord(rawKey, capitalize)
+                val display = formatDisplayWord(rawKey, capitalize, spokenLanguage)
                 PredictedWord(
                     word = display,
-                    icon = WORD_ICONS[rawKey],
+                    icon = iconForWord(rawKey, spokenLanguage),
                     isPersonal = personalHits.contains(rawKey)
                 )
             }
@@ -190,56 +239,81 @@ class PredictionEngine {
     private fun predictCompletion(
         text: String,
         context: SpeakContext,
+        spokenLanguage: AppLanguage,
+        homeLanguage: AppLanguage,
+        bilingualBridgeMode: Boolean,
         limit: Int
     ): List<PredictedWord> {
-        val lastSpaceIdx = text.lastIndexOfAny(charArrayOf(' ', '\n', '\t'))
+        val lastSpaceIdx = text.lastIndexOfAny(charArrayOf(' ', '\n', '\t', '፡'))
         val prefixRaw = if (lastSpaceIdx == -1) text else text.substring(lastSpaceIdx + 1)
         val prefix = prefixRaw.lowercase().trimStart { !it.isLetterOrDigit() && it != '\'' }
         val precedingText = if (lastSpaceIdx == -1) "" else text.substring(0, lastSpaceIdx).trimEnd()
         val capitalize = lastSpaceIdx == -1 ||
-            precedingText.lastOrNull() in setOf('.', '?', '!') ||
+            precedingText.lastOrNull() in TERMINAL_PUNCTUATION ||
             (prefixRaw.firstOrNull()?.isUpperCase() == true)
 
         if (prefix.isEmpty()) {
-            return predictNextWord(precedingText, context, capitalize, limit)
+            return predictNextWord(precedingText, context, capitalize, spokenLanguage, limit)
         }
 
         val scores = linkedMapOf<String, Double>()
         val personalHits = mutableSetOf<String>()
+        val explicitLabels = mutableMapOf<String, String>()
 
-        fun consider(candidate: String, score: Double, personal: Boolean = false) {
+        fun consider(candidate: String, score: Double, personal: Boolean = false, label: String? = null) {
             val key = candidate.lowercase()
             if (key.startsWith(prefix)) {
                 val exactBonus = if (key == prefix) 5.0 else 0.0
                 scores[key] = (scores[key] ?: 0.0) + score + exactBonus
                 if (personal) personalHits.add(key)
+                if (label != null) explicitLabels[key] = label
             }
         }
 
-        // Context-aware next-word candidates that also match the typed prefix
-        val nextCandidates = predictNextWord(precedingText, context, capitalize, 60)
+        // Bilingual Bridge typing: if user types in their home language, surface the spoken-language word!
+        if (bilingualBridgeMode && homeLanguage != spokenLanguage) {
+            MultilingualData.findBridgeMatches(prefix, spokenLanguage, homeLanguage)
+                .forEachIndexed { idx, (spokenWord, homeWord) ->
+                    val key = spokenWord.lowercase()
+                    scores[key] = (scores[key] ?: 0.0) + 145.0 - idx * 2.0
+                    explicitLabels[key] = homeWord
+                }
+        }
+
+        val nextCandidates = predictNextWord(precedingText, context, capitalize, spokenLanguage, 60)
         nextCandidates.forEachIndexed { idx, pw ->
             consider(pw.word, 120.0 - idx * 1.5, pw.isPersonal)
         }
 
-        // Custom words
         customWords.forEach { cw ->
             consider(cw, 95.0, personal = true)
         }
 
-        // Learned user words
         userWordFreq.forEach { (w, freq) ->
             consider(w, 70.0 + minOf(freq * 6.0, 50.0), personal = true)
         }
 
-        // Context vocab
-        CONTEXT_VOCAB[context].orEmpty().forEachIndexed { idx, w ->
-            consider(w, 60.0 - idx * 0.4)
-        }
-
-        // Master dictionary
-        MASTER_LEXICON.forEachIndexed { idx, w ->
-            consider(w, 45.0 - idx * 0.04)
+        if (spokenLanguage == AppLanguage.ENGLISH) {
+            CONTEXT_VOCAB[context].orEmpty().forEachIndexed { idx, w ->
+                consider(w, 60.0 - idx * 0.4)
+            }
+            MASTER_LEXICON.forEachIndexed { idx, w ->
+                consider(w, 45.0 - idx * 0.04)
+            }
+        } else {
+            val pack = MultilingualData.getPack(spokenLanguage)
+            pack.contextVocab[context].orEmpty().forEachIndexed { idx, w ->
+                consider(w, 65.0 - idx * 0.5)
+            }
+            pack.starters.forEachIndexed { idx, w ->
+                consider(w, 55.0 - idx * 0.5)
+            }
+            pack.commonFollowups.forEachIndexed { idx, w ->
+                consider(w, 45.0 - idx * 0.5)
+            }
+            pack.contextVocab.values.flatten().distinct().forEachIndexed { idx, w ->
+                consider(w, 40.0 - idx * 0.2)
+            }
         }
 
         return scores.entries
@@ -247,20 +321,32 @@ class PredictionEngine {
             .take(limit)
             .map { (rawKey, _) ->
                 PredictedWord(
-                    word = formatDisplayWord(rawKey, capitalize),
-                    icon = WORD_ICONS[rawKey],
-                    isPersonal = personalHits.contains(rawKey)
+                    word = formatDisplayWord(rawKey, capitalize, spokenLanguage),
+                    icon = iconForWord(rawKey, spokenLanguage),
+                    isPersonal = personalHits.contains(rawKey),
+                    secondaryLabel = explicitLabels[rawKey]
                 )
             }
     }
 
-    private fun formatDisplayWord(lowerKey: String, capitalizeSentenceStart: Boolean): String {
-        // Preserve custom word casing if user added a proper noun (e.g. "Sarah", "Dr. Patel")
+    private fun iconForWord(lowerKey: String, spokenLanguage: AppLanguage): String? {
+        WORD_ICONS[lowerKey]?.let { return it }
+        if (spokenLanguage != AppLanguage.ENGLISH) {
+            val englishEquiv = MultilingualData.translateWord(lowerKey, spokenLanguage, AppLanguage.ENGLISH)?.lowercase()
+            if (englishEquiv != null) return WORD_ICONS[englishEquiv]
+        }
+        return null
+    }
+
+    private fun formatDisplayWord(
+        lowerKey: String,
+        capitalizeSentenceStart: Boolean,
+        spokenLanguage: AppLanguage
+    ): String {
         val customMatch = customWords.firstOrNull { it.equals(lowerKey, ignoreCase = true) }
         if (customMatch != null) return customMatch
 
-        // Always capitalize pronoun "I", its contractions, and sacred proper nouns
-        if (lowerKey == "i" || lowerKey.startsWith("i'")) {
+        if (spokenLanguage == AppLanguage.ENGLISH && (lowerKey == "i" || lowerKey.startsWith("i'"))) {
             return lowerKey.replaceFirstChar { it.uppercaseChar() }
         }
         if (lowerKey in PROPER_NOUNS) {
@@ -273,11 +359,18 @@ class PredictionEngine {
         }
     }
 
-    private fun tokenize(text: String): List<String> {
-        return text.lowercase()
-            .replace(Regex("[^a-z0-9'\\s]"), " ")
-            .split(Regex("\\s+"))
-            .filter { it.isNotBlank() }
+    private fun matchesLanguageScript(token: String, language: AppLanguage): Boolean {
+        val first = token.firstOrNull { it.isLetter() } ?: return true
+        val code = first.code
+        return when (language) {
+            AppLanguage.RUSSIAN -> code in 0x0400..0x04FF
+            AppLanguage.ARMENIAN -> code in 0x0530..0x058F
+            AppLanguage.AMHARIC -> code in 0x1200..0x137F
+            AppLanguage.PERSIAN -> code in 0x0600..0x06FF
+            AppLanguage.CHINESE -> code in 0x4E00..0x9FFF
+            AppLanguage.JAPANESE -> code in 0x3040..0x30FF || code in 0x4E00..0x9FFF
+            else -> code < 0x0370
+        }
     }
 
     fun toJsonString(): String {
@@ -342,6 +435,44 @@ class PredictionEngine {
     }
 
     companion object {
+        val TERMINAL_PUNCTUATION = setOf('.', '?', '!', '؟', '。', '？', '！', '։', '።')
+
+        /**
+         * Full Unicode tokenizer supporting Latin (with accents), Cyrillic, Armenian,
+         * Ethiopic/Amharic (including '፡' word-space), Persian/Arabic, and non-spaced CJK scripts.
+         */
+        fun tokenizeUnicode(text: String): List<String> {
+            val normalized = text.lowercase()
+                .replace('፡', ' ')
+                .replace('።', ' ')
+            val result = mutableListOf<String>()
+            val current = StringBuilder()
+
+            fun flush() {
+                if (current.isNotEmpty()) {
+                    result.add(current.toString())
+                    current.clear()
+                }
+            }
+
+            for (ch in normalized) {
+                val code = ch.code
+                val isCjk = code in 0x4E00..0x9FFF || code in 0x3040..0x30FF
+                when {
+                    isCjk -> {
+                        flush()
+                        result.add(ch.toString())
+                    }
+                    ch.isLetterOrDigit() || ch == '\'' || ch == '’' || ch == '\u200C' -> {
+                        current.append(if (ch == '’') '\'' else ch)
+                    }
+                    else -> flush()
+                }
+            }
+            flush()
+            return result
+        }
+
         private val EVERYDAY_STARTERS = listOf(
             "I", "Can", "Please", "Thank", "Yes", "No", "Could", "Sorry",
             "Excuse", "Wait", "Hello", "Hi", "My", "Do", "Where", "What",

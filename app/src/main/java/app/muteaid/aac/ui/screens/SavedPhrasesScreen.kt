@@ -1,5 +1,9 @@
 package app.muteaid.aac.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +28,11 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +43,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -47,23 +56,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.SavedPhrase
+import app.muteaid.aac.ui.theme.fontFamilyForText
 
 @Composable
 fun SavedPhrasesScreen(
     phrases: List<SavedPhrase>,
     settings: AppSettings,
+    isRecordingBankClip: Boolean,
+    recordingPhraseId: String?,
     onPhraseTapped: (SavedPhrase) -> Unit,
     onAddPhrase: (String, String) -> Unit,
     onUpdatePhrase: (String, String, String) -> Unit,
     onDeletePhrase: (String) -> Unit,
     onMovePhrase: (String, Boolean) -> Unit,
+    onStartRecordBankVoice: (String) -> Unit,
+    onStopRecordBankVoice: () -> Unit,
+    onRemoveBankVoice: (String) -> Unit,
+    onImportLanguagePack: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val large = settings.largePrint
     val categories = remember(phrases) {
         listOf("All") + phrases.map { it.category }.distinct()
@@ -73,6 +93,34 @@ fun SavedPhrasesScreen(
 
     var showAddDialog by remember { mutableStateOf(false) }
     var editingPhrase by remember { mutableStateOf<SavedPhrase?>(null) }
+    var pendingRecordId by remember { mutableStateOf<String?>(null) }
+
+    val micPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val id = pendingRecordId
+        pendingRecordId = null
+        if (granted && id != null) {
+            onStartRecordBankVoice(id)
+        }
+    }
+
+    fun requestOrRecord(phraseId: String) {
+        if (isRecordingBankClip && recordingPhraseId == phraseId) {
+            onStopRecordBankVoice()
+            return
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            onStartRecordBankVoice(phraseId)
+        } else {
+            pendingRecordId = phraseId
+            micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
 
     val filtered = remember(phrases, selectedCategory) {
         if (selectedCategory == "All") phrases
@@ -99,11 +147,23 @@ fun SavedPhrasesScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Tap a phrase to ${if (settings.savedPhraseTapSpeaks) "speak immediately" else "add to text box"}. Phrases ending in \"...\" open in the composer to finish with predictions.",
+                text = "Tap to ${if (settings.savedPhraseTapSpeaks) "speak" else "insert"}. Tap the mic icon on any phrase to bank your real voice (Message Banking).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
+
+            // Quick button to load starter phrases for the active non-English language (e.g., Dutch)
+            if (settings.spokenLanguage != AppLanguage.ENGLISH) {
+                OutlinedButton(
+                    onClick = { onImportLanguagePack(settings.spokenLanguage) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Translate, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Add ${settings.spokenLanguage.fullLabel} Starter Phrases")
+                }
+            }
 
             // Category filter row
             Row(
@@ -152,10 +212,15 @@ fun SavedPhrasesScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filtered, key = { it.id }) { phrase ->
+                        val isThisRecording = isRecordingBankClip && recordingPhraseId == phrase.id
                         SavedPhraseCard(
                             phrase = phrase,
+                            spokenLanguage = settings.spokenLanguage,
                             largePrint = large,
+                            isRecording = isThisRecording,
                             onTap = { onPhraseTapped(phrase) },
+                            onRecordToggle = { requestOrRecord(phrase.id) },
+                            onRemoveVoiceClip = { onRemoveBankVoice(phrase.id) },
                             onEdit = { editingPhrase = phrase },
                             onDelete = { onDeletePhrase(phrase.id) },
                             onMoveUp = { onMovePhrase(phrase.id, true) },
@@ -199,8 +264,12 @@ fun SavedPhrasesScreen(
 @Composable
 private fun SavedPhraseCard(
     phrase: SavedPhrase,
+    spokenLanguage: AppLanguage,
     largePrint: Boolean,
+    isRecording: Boolean,
     onTap: () -> Unit,
+    onRecordToggle: () -> Unit,
+    onRemoveVoiceClip: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
@@ -219,16 +288,16 @@ private fun SavedPhraseCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+                .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                imageVector = if (phrase.hasVoiceClip) Icons.Default.GraphicEq else Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = null,
-                tint = if (phrase.isIncompleteStarter) {
-                    MaterialTheme.colorScheme.tertiary
-                } else {
-                    MaterialTheme.colorScheme.primary
+                tint = when {
+                    phrase.hasVoiceClip -> MaterialTheme.colorScheme.secondary
+                    phrase.isIncompleteStarter -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.primary
                 },
                 modifier = Modifier.size(if (largePrint) 26.dp else 22.dp)
             )
@@ -236,6 +305,7 @@ private fun SavedPhraseCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = phrase.text,
+                    fontFamily = fontFamilyForText(phrase.text, spokenLanguage),
                     fontSize = if (largePrint) 21.sp else 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
@@ -256,6 +326,19 @@ private fun SavedPhraseCard(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
+                    if (phrase.hasVoiceClip) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "Real Voice Banked",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     if (phrase.isIncompleteStarter) {
                         Surface(
                             color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -272,12 +355,32 @@ private fun SavedPhraseCard(
                 }
             }
 
+            if (!phrase.isIncompleteStarter) {
+                IconButton(onClick = onRecordToggle) {
+                    Icon(
+                        imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                        contentDescription = if (isRecording) "Stop recording real voice" else "Record real voice clip",
+                        tint = if (isRecording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = "Phrase options")
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false }
                 ) {
+                    if (phrase.hasVoiceClip) {
+                        DropdownMenuItem(
+                            text = { Text("Remove Real Voice Clip") },
+                            leadingIcon = { Icon(Icons.Default.Delete, null) },
+                            onClick = {
+                                menuExpanded = false
+                                onRemoveVoiceClip()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Move Up") },
                         leadingIcon = { Icon(Icons.Default.ArrowUpward, null) },
