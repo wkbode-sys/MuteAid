@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>MuteAid — Your voice through your device. Be heard.</title>
+  <meta name="description" content="Free, offline, privacy-first AAC text-to-speech app for iPhone, iPad, Android, and Web in 12 languages." />
+  <meta name="theme-color" content="#0E7480" />
+
+  <!-- Apple iOS / iPadOS Home Screen Web App support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MuteAid" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="MuteAid" />
+        <h1 id="topTitle">MuteAid</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnAlert" class="icon-btn alert-btn" title="Attention Alert" aria-label="Attention Alert">🔔</button>
+        <button id="btnShowLarge" class="icon-btn" title="Show Large" aria-label="Show Large">⛶</button>
+        <button id="btnDrawPad" class="icon-btn" title="Write / Draw Pad" aria-label="Write or Draw Pad">✏️</button>
+        <button id="btnSettings" class="icon-btn" title="Settings" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Smart iOS Safari "Add to Home Screen" banner -->
+    <div id="iosInstallBanner" class="install-banner hidden">
+      <span><strong>Install free on iPhone/iPad:</strong> tap <strong>Share (□↑)</strong> → <strong>Add to Home Screen</strong> for full-screen offline use.</span>
+      <button id="btnDismissInstall" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- Dynamic Tab Content -->
+    <main id="mainContent" class="main-content"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="speak">
+        <span class="nav-pill">💬</span>
+        <span id="navLabelSpeak">Speak</span>
+      </button>
+      <button class="nav-item" data-tab="phrases">
+        <span class="nav-pill">📑</span>
+        <span id="navLabelPhrases">Phrases</span>
+      </button>
+      <button class="nav-item" data-tab="prep">
+        <span class="nav-pill">✨</span>
+        <span id="navLabelPrep">Voice Prep</span>
+      </button>
+      <button class="nav-item" data-tab="history">
+        <span class="nav-pill">🕒</span>
+        <span id="navLabelHistory">History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Show Large Overlay -->
+  <div id="showLargeOverlay" class="overlay hidden">
+    <div style="display:flex;justify-content:flex-end;">
+      <button id="btnCloseLarge" class="icon-btn" style="color:inherit;font-size:1.5rem;" aria-label="Close">✕</button>
+    </div>
+    <div id="showLargeText" class="show-large-text"></div>
+    <div style="display:flex;justify-content:space-evenly;align-items:center;gap:12px;padding-top:12px;">
+      <button id="btnFlipLarge" class="btn-tonal" style="width:56px;height:56px;border-radius:50%;" title="Flip 180°">🔄</button>
+      <button id="btnSpeakLarge" class="btn-primary" style="flex:0 1 180px;">🔊 Speak</button>
+      <button id="btnContrastLarge" class="btn-tonal" style="width:56px;height:56px;border-radius:50%;" title="Switch Contrast">◐</button>
+    </div>
+  </div>
+
+  <!-- Full-Screen Write / Draw Pad Overlay -->
+  <div id="drawPadOverlay" class="overlay draw-bg hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong>Write / Draw Pad</strong>
+      <div style="display:flex;gap:4px;">
+        <button id="btnFlipDraw" class="icon-btn" title="Flip 180°">🔄</button>
+        <button id="btnUndoDraw" class="icon-btn" title="Undo">↩️</button>
+        <button id="btnClearDraw" class="icon-btn" title="Clear">🗑️</button>
+        <button id="btnCloseDraw" class="icon-btn" title="Close">✕</button>
+      </div>
+    </div>
+    <div id="drawCanvasWrap" class="draw-canvas-wrap">
+      <canvas id="drawCanvas"></canvas>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;">
+      <div id="drawColors" style="display:flex;gap:10px;">
+        <button class="color-dot selected" data-color="#0C1F3A" style="background:#0C1F3A;"></button>
+        <button class="color-dot" data-color="#0E7480" style="background:#0E7480;"></button>
+        <button class="color-dot" data-color="#C62828" style="background:#C62828;"></button>
+        <button class="color-dot" data-color="#1565C0" style="background:#1565C0;"></button>
+      </div>
+      <div id="drawWidths" style="display:flex;gap:6px;">
+        <button class="chip" data-width="4">Fine</button>
+        <button class="chip active" data-width="9">Med</button>
+        <button class="chip" data-width="16">Thick</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Bottom Sheet Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalSheet" class="modal-sheet"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

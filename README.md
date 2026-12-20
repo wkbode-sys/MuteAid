@@ -1,8 +1,16 @@
 # MuteAid — Your voice through your device. Be heard.
 
-**MuteAid v2.0.1** is a completely free, offline-capable, open-source Augmentative and Alternative Communication (AAC) & Text-to-Speech Android app (*Phone to Ear • Connected by Heart*) for anyone who has temporarily or permanently lost their voice.
+**MuteAid v2.0.2** is a completely free, offline-capable, open-source Augmentative and Alternative Communication (AAC) & Text-to-Speech app (*Phone to Ear • Connected by Heart*) for **Android, iPhone, iPad, and Web** — built for anyone who has temporarily or permanently lost their voice.
 
 No subscriptions, no time limits, no ads, no accounts, and zero data collection.
+
+## Free on iPhone, iPad & Web (Zero App Store Fees!)
+Open **[https://wkbode-sys.github.io/MuteAid/](https://wkbode-sys.github.io/MuteAid/)** directly in **Safari** on your iPhone or iPad, then tap **Share (`□↑`) → Add to Home Screen**.
+- Installs with the MuteAid Phone-to-Ear Heart icon, launches full-screen without browser bars, and **works 100% offline** after the first load.
+- Uses Apple's built-in high-quality iOS voices across all 12 languages, plus offline **Message Banking** (record your real voice), **Bilingual Bridge Mode**, **Show Large (180° flip)**, **Write/Draw Pad** (finger & Apple Pencil), **Attention Chime**, and local **WhatsApp/Email Phrase Harvesting**.
+
+## Free on Android
+Download the latest signed APK from [GitHub Releases](https://github.com/wkbode-sys/MuteAid/releases/latest) (includes Sherpa-ONNX offline neural voices, Opt-In Listening Mode, and flashlight/chime alerts).
 
 ## Screenshots
 <p align="center">

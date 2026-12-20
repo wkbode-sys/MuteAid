@@ -1,0 +1,1371 @@
+(() => {
+  const { LANGUAGES, CONTEXTS, WORD_ICONS, UI_STRINGS, PACKS, GLOSSARY, translateWord, findBridgeMatches, suggestTransliteration } = window.MuteAidData;
+
+  const STORAGE_KEYS = {
+    settings: 'muteaid_pwa_settings_v2',
+    phrases: 'muteaid_pwa_phrases_v2',
+    history: 'muteaid_pwa_history_v2',
+    model: 'muteaid_pwa_model_v2',
+    harvest: 'muteaid_pwa_harvest_v2'
+  };
+
+  function detectDeviceLang() {
+    const raw = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    return LANGUAGES.some(l => l.code === raw) ? raw : 'en';
+  }
+
+  function loadJson(key, fallback) {
+    try {
+      const s = localStorage.getItem(key);
+      return s ? JSON.parse(s) : fallback;
+    } catch { return fallback; }
+  }
+
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  function uid() {
+    return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  // IndexedDB for offline Message Banking (real-voice audio clips)
+  const VoiceBankDB = {
+    dbPromise: null,
+    open() {
+      if (!this.dbPromise) {
+        this.dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open('muteaid_voice_bank', 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains('clips')) {
+              req.result.createObjectStore('clips');
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      return this.dbPromise;
+    },
+    async put(id, blob) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put(blob, id);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    },
+    async get(id) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('clips', 'readonly');
+        const r = tx.objectStore('clips').get(id);
+        r.onsuccess = () => res(r.result || null);
+        r.onerror = () => rej(r.error);
+      });
+    },
+    async del(id) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').delete(id);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+  };
+
+  // App State
+  const initialLang = detectDeviceLang();
+  const state = {
+    tab: 'speak',
+    inputText: '',
+    context: 'everyday',
+    phraseLangFilter: 'ALL',
+    phraseCatFilter: 'All',
+    isSpeaking: false,
+    recordingPhraseId: null,
+    mediaRecorder: null,
+    audioChunks: [],
+    activeAudio: null,
+    voices: [],
+    parsedExport: null,
+    importedFileName: '',
+    selectedSender: '',
+    stripPrivate: true,
+    largeFlipped: false,
+    largeContrast: 0,
+    settings: Object.assign({
+      spokenLang: initialLang,
+      homeLang: initialLang,
+      bilingualBridge: false,
+      translitBar: true,
+      voiceStyle: 'normal', // normal | quiet | warm
+      speechRate: 1.0,
+      pitch: 1.0,
+      speakMode: 'manual', // manual | word | punct
+      autoClear: false,
+      theme: 'dark', // dark | light | system
+      largePrint: false,
+      wordDividers: true,
+      showIcons: true,
+      tapSpeaks: true,
+      attentionSound: 'chime',
+      attentionFlash: true,
+      voiceByLang: {}
+    }, loadJson(STORAGE_KEYS.settings, {})),
+    phrases: loadJson(STORAGE_KEYS.phrases, null),
+    history: loadJson(STORAGE_KEYS.history, []),
+    model: Object.assign({ freq: {}, bigrams: {}, custom: [] }, loadJson(STORAGE_KEYS.model, {})),
+    harvest: loadJson(STORAGE_KEYS.harvest, [])
+  };
+
+  if (!state.phrases) {
+    const pack = PACKS[initialLang] || PACKS.en;
+    state.phrases = pack.phrases.map(p => ({ id: uid(), text: p.text, category: p.category, lang: initialLang, hasClip: false }));
+    saveJson(STORAGE_KEYS.phrases, state.phrases);
+  }
+
+  function getLang(code) {
+    return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+  }
+
+  function getUiLang() {
+    return state.settings.bilingualBridge ? state.settings.homeLang : state.settings.spokenLang;
+  }
+
+  function ui() {
+    return UI_STRINGS[getUiLang()] || UI_STRINGS.en;
+  }
+
+  function persistSettings() { saveJson(STORAGE_KEYS.settings, state.settings); }
+  function persistPhrases() { saveJson(STORAGE_KEYS.phrases, state.phrases); }
+  function persistHistory() { saveJson(STORAGE_KEYS.history, state.history); }
+  function persistModel() { saveJson(STORAGE_KEYS.model, state.model); }
+  function persistHarvest() { saveJson(STORAGE_KEYS.harvest, state.harvest); }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function applyThemeAndDirection() {
+    const t = state.settings.theme;
+    const isLight = t === 'light' || (t === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.body.classList.toggle('theme-light', isLight);
+    document.body.classList.toggle('large-print', !!state.settings.largePrint);
+    document.body.classList.toggle('no-dividers', !state.settings.wordDividers);
+    const uiLangObj = getLang(getUiLang());
+    document.documentElement.dir = uiLangObj.rtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = uiLangObj.code;
+  }
+
+  // --- Speech Synthesis (Apple iOS & Web) ---
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    state.voices = window.speechSynthesis.getVoices() || [];
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function pickVoiceForLang(langCode) {
+    const langObj = getLang(langCode);
+    const savedName = state.settings.voiceByLang[langCode];
+    if (savedName) {
+      const exact = state.voices.find(v => v.name === savedName);
+      if (exact) return exact;
+    }
+    const matching = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
+    if (!matching.length) return null;
+    // Prefer exact BCP-47 (e.g., nl-BE) and local/offline Apple voices
+    matching.sort((a, b) => {
+      const aExact = (a.lang || '').toLowerCase() === langObj.bcp47.toLowerCase() ? 1 : 0;
+      const bExact = (b.lang || '').toLowerCase() === langObj.bcp47.toLowerCase() ? 1 : 0;
+      if (bExact !== aExact) return bExact - aExact;
+      return (b.localService ? 1 : 0) - (a.localService ? 1 : 0);
+    });
+    return matching[0];
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (state.activeAudio) {
+      try { state.activeAudio.pause(); state.activeAudio.currentTime = 0; } catch {}
+      state.activeAudio = null;
+    }
+    state.isSpeaking = false;
+    updateSpeakButton();
+  }
+
+  async function speakText(text, record = true, phraseIdWithClip = null) {
+    if (phraseIdWithClip) {
+      const blob = await VoiceBankDB.get(phraseIdWithClip).catch(() => null);
+      if (blob) {
+        stopSpeaking();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        state.activeAudio = audio;
+        state.isSpeaking = true;
+        updateSpeakButton();
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          state.isSpeaking = false;
+          state.activeAudio = null;
+          updateSpeakButton();
+        };
+        audio.play().catch(() => { state.isSpeaking = false; updateSpeakButton(); });
+        if (record && text.trim()) recordUtterance(text.trim());
+        return;
+      }
+    }
+
+    const cleaned = (text || '').trim();
+    if (!cleaned) return;
+    if (!('speechSynthesis' in window)) {
+      showToast('Speech synthesis unavailable in this browser.');
+      return;
+    }
+
+    stopSpeaking();
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    const langObj = getLang(state.settings.spokenLang);
+    utter.lang = langObj.bcp47;
+    const voice = pickVoiceForLang(state.settings.spokenLang);
+    if (voice) utter.voice = voice;
+
+    let rateMult = 1.0, pitchMult = 1.0, vol = 1.0;
+    if (state.settings.voiceStyle === 'quiet') { rateMult = 0.88; pitchMult = 0.9; vol = 0.55; }
+    if (state.settings.voiceStyle === 'warm') { rateMult = 1.05; pitchMult = 1.08; vol = 1.0; }
+
+    utter.rate = Math.min(2.0, Math.max(0.5, state.settings.speechRate * rateMult));
+    utter.pitch = Math.min(1.8, Math.max(0.5, state.settings.pitch * pitchMult));
+    utter.volume = vol;
+
+    utter.onstart = () => { state.isSpeaking = true; updateSpeakButton(); };
+    utter.onend = () => { state.isSpeaking = false; updateSpeakButton(); };
+    utter.onerror = () => { state.isSpeaking = false; updateSpeakButton(); };
+
+    window.speechSynthesis.speak(utter);
+    if (record) recordUtterance(cleaned);
+  }
+
+  // --- Synthesized Attention Chime (Web Audio API — 100% Offline) ---
+  let audioCtx = null;
+  function triggerAttentionAlert() {
+    const btn = document.getElementById('btnAlert');
+    btn.classList.add('pulsing');
+    setTimeout(() => btn.classList.remove('pulsing'), 700);
+
+    if (state.settings.attentionFlash) {
+      const pulse = document.createElement('div');
+      pulse.className = 'flash-pulse';
+      document.body.appendChild(pulse);
+      setTimeout(() => pulse.remove(), 480);
+    }
+
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const pattern = state.settings.attentionSound === 'double'
+        ? [[880, 0, 0.22], [1174.6, 0.25, 0.28]]
+        : state.settings.attentionSound === 'clear'
+        ? [[659.25, 0, 0.16], [880, 0.17, 0.16], [1318.5, 0.34, 0.32]]
+        : [[587.3, 0, 0.35], [880, 0.14, 0.45]];
+
+      pattern.forEach(([freq, offset, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.4, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + dur + 0.02);
+      });
+    } catch {}
+  }
+
+  // --- Unicode Tokenizer & Adaptive Prediction Engine ---
+  const TERMINAL_PUNCT = new Set(['.', '?', '!', '؟', '。', '？', '！', '։', '።']);
+
+  function tokenizeUnicode(text) {
+    const norm = (text || '').toLowerCase().replace(/[፡።]/g, ' ');
+    const out = [];
+    let buf = '';
+    const flush = () => { if (buf) { out.push(buf); buf = ''; } };
+    for (const ch of norm) {
+      const cp = ch.codePointAt(0);
+      const isCjk = (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0x3040 && cp <= 0x30FF);
+      if (isCjk) { flush(); out.push(ch); }
+      else if (/[\p{L}\p{N}'’\u200C]/u.test(ch)) { buf += (ch === '’' ? "'" : ch); }
+      else flush();
+    }
+    flush();
+    return out;
+  }
+
+  function learnSentence(sentence) {
+    const tokens = tokenizeUnicode(sentence);
+    tokens.forEach((w, i) => {
+      state.model.freq[w] = (state.model.freq[w] || 0) + 1;
+      if (i > 0) {
+        const prev = tokens[i - 1];
+        if (!state.model.bigrams[prev]) state.model.bigrams[prev] = {};
+        state.model.bigrams[prev][w] = (state.model.bigrams[prev][w] || 0) + 1;
+      }
+    });
+    persistModel();
+  }
+
+  function recordUtterance(text) {
+    learnSentence(text);
+    state.history = [{ id: uid(), text, ts: Date.now() }, ...state.history.filter(h => h.text.toLowerCase() !== text.toLowerCase())].slice(0, 80);
+    persistHistory();
+  }
+
+  function computePredictions() {
+    const spoken = state.settings.spokenLang;
+    const home = state.settings.homeLang;
+    const bridge = state.settings.bilingualBridge && spoken !== home;
+    const langObj = getLang(spoken);
+    const pack = PACKS[spoken] || PACKS.en;
+    const text = state.inputText;
+    const trimmed = text.trimEnd();
+    const lastChar = trimmed.slice(-1);
+    const endsPunct = lastChar && TERMINAL_PUNCT.has(lastChar);
+    const endsSpace = !text || /\s$/.test(text);
+    const scores = new Map();
+    const personal = new Set();
+    const explicitLabels = new Map();
+
+    const add = (w, sc, isPers = false, label = null) => {
+      if (!w) return;
+      const k = w.toLowerCase();
+      scores.set(k, { display: scores.get(k)?.display || w, score: (scores.get(k)?.score || 0) + sc });
+      if (isPers) personal.add(k);
+      if (label) explicitLabels.set(k, label);
+    };
+
+    const ctxWords = (pack.ctx && pack.ctx[state.context]) || pack.ctx.everyday || pack.starters;
+
+    if (endsSpace || endsPunct || !langObj.spaces) {
+      const tokens = (!trimmed || endsPunct) ? [] : tokenizeUnicode(trimmed);
+      if (!tokens.length) {
+        ctxWords.forEach((w, i) => add(w, 85 - i * 2));
+        pack.starters.forEach((w, i) => add(w, 65 - i * 1.5));
+        state.model.custom.forEach(cw => add(cw, 45, true));
+      } else {
+        const last = tokens[tokens.length - 1];
+        const userBi = state.model.bigrams[last] || {};
+        Object.entries(userBi).forEach(([w, c]) => add(w, 120 + Math.min(c * 14, 80), true));
+        const builtBi = (pack.bigrams && pack.bigrams[last]) || [];
+        builtBi.forEach((w, i) => add(w, 95 - i * 3));
+        ctxWords.forEach((w, i) => { if (w.toLowerCase() !== last) add(w, 42 - i); });
+        pack.starters.forEach((w, i) => { if (w.toLowerCase() !== last) add(w, 25 - i * 0.5); });
+        state.model.custom.forEach(cw => { if (cw.toLowerCase() !== last) add(cw, 30, true); });
+        scores.delete(last);
+      }
+    } else {
+      const prefix = trimmed.split(/\s+/).pop().toLowerCase();
+      if (bridge) {
+        findBridgeMatches(prefix, spoken, home).forEach((m, i) => add(m.word, 145 - i * 2, false, m.label));
+      }
+      const pool = [...state.model.custom, ...Object.keys(state.model.freq), ...ctxWords, ...pack.starters];
+      pool.forEach((w, i) => {
+        if (w.toLowerCase().startsWith(prefix)) {
+          const isP = state.model.custom.includes(w) || !!state.model.freq[w.toLowerCase()];
+          add(w, (isP ? 90 : 60) - i * 0.3, isP);
+        }
+      });
+    }
+
+    return [...scores.entries()]
+      .sort((a, b) => b[1].score - a[1].score)
+      .slice(0, 21)
+      .map(([k, info]) => {
+        let icon = WORD_ICONS[k] || null;
+        if (!icon && spoken !== 'en') {
+          const en = translateWord(k, spoken, 'en');
+          if (en) icon = WORD_ICONS[en.toLowerCase()] || null;
+        }
+        const sub = bridge ? (explicitLabels.get(k) || translateWord(info.display, spoken, home)) : null;
+        return { word: info.display, icon, personal: personal.has(k), sub };
+      });
+  }
+
+  function insertWord(word) {
+    const langObj = getLang(state.settings.spokenLang);
+    const spacer = langObj.spaces ? ' ' : '';
+    const cur = state.inputText;
+    const trimmed = cur.trimEnd();
+    if (!cur || /\s$/.test(cur)) {
+      state.inputText = cur + word + spacer;
+    } else if (TERMINAL_PUNCT.has(trimmed.slice(-1))) {
+      state.inputText = trimmed + spacer + word + spacer;
+    } else if (!langObj.spaces) {
+      state.inputText = cur + word;
+    } else {
+      const idx = cur.lastIndexOf(' ');
+      state.inputText = (idx === -1 ? '' : cur.slice(0, idx + 1)) + word + spacer;
+    }
+    if (state.settings.speakMode === 'word') speakText(word, false);
+    render();
+  }
+
+  // --- Local WhatsApp / Email / CSV Phrase Harvester ---
+  function inspectFileText(name, content) {
+    const waLine = /^\[?\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap][Mm])?\]?\s*(?:-\s*)?([^:]{1,45}):\s+(.+)$/;
+    const messages = [];
+    const senderCounts = {};
+    let lastSender = '';
+
+    content.split(/\r?\n/).forEach(line => {
+      const t = line.trim();
+      if (!t) return;
+      const m = t.match(waLine);
+      if (m) {
+        lastSender = m[1].trim();
+        senderCounts[lastSender] = (senderCounts[lastSender] || 0) + 1;
+        messages.push({ sender: lastSender, text: m[2].trim() });
+      } else if (!t.startsWith('>') && !t.startsWith('Content-') && t.length <= 200) {
+        messages.push({ sender: lastSender, text: t });
+      }
+    });
+
+    const senders = Object.entries(senderCounts).sort((a, b) => b[1] - a[1]).slice(0, 10).map(e => e[0]);
+    state.importedFileName = name;
+    state.parsedExport = { senders, messages };
+    state.selectedSender = senders[0] || '';
+    showToast(`Parsed ${messages.length} lines locally`);
+    render();
+  }
+
+  function runExtraction() {
+    if (!state.parsedExport) return;
+    const filtered = state.parsedExport.messages
+      .filter(m => !state.selectedSender || m.sender.toLowerCase() === state.selectedSender.toLowerCase())
+      .map(m => m.text);
+
+    const counts = new Map();
+    const display = new Map();
+    const mediaRe = /(<Media omitted>|image omitted|video omitted|audio omitted|sticker omitted|Media weggelaten)/gi;
+
+    for (const raw of filtered) {
+      let s = raw.replace(mediaRe, '').replace(/https?:\/\/\S+/gi, '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '');
+      if (state.stripPrivate) s = s.replace(/(?:\+?\d[\d\s().-]{6,}\d)/g, '').replace(/@\S+/g, '');
+      s = s.replace(/\s+/g, ' ').trim();
+      if (s.length < 3) continue;
+      s.split(/[.!?\n;؟。？！]+/).forEach(seg => {
+        const clean = seg.trim();
+        const words = clean.split(/\s+/).filter(Boolean);
+        if (words.length >= 2 && words.length <= 7) {
+          const k = tokenizeUnicode(clean).join(' ');
+          if (k.length >= 3) {
+            counts.set(k, (counts.get(k) || 0) + 1);
+            if (!display.has(k)) display.set(k, clean.charAt(0).toUpperCase() + clean.slice(1));
+          }
+        }
+      });
+    }
+
+    const existing = new Set(state.harvest.map(h => h.text.toLowerCase()));
+    const extracted = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 35)
+      .map(([k, count]) => ({
+        id: uid(),
+        text: display.get(k),
+        count,
+        category: inferCategory(display.get(k)),
+        selected: true
+      }))
+      .filter(h => !existing.has(h.text.toLowerCase()));
+
+    state.harvest = [...extracted, ...state.harvest].slice(0, 80);
+    persistHarvest();
+    showToast(`Found ${extracted.length} recurring phrases — review below!`);
+    render();
+  }
+
+  function inferCategory(text) {
+    const l = text.toLowerCase();
+    if (/(god|pray|amen|bible|church|bless|bid|bijbel|kerk|خدا|دعا)/.test(l)) return 'Faith';
+    if (/(doctor|pain|throat|medicine|pharmacy|dokter|pijn|keel|دکتر)/.test(l)) return 'Medical';
+    if (/(water|tea|coffee|honey|food|thee|koffie|eten|آب|چای)/.test(l)) return 'Food & Drink';
+    if (/(home|family|thuis|familie)/.test(l)) return 'Home';
+    return 'Everyday';
+  }
+
+  // --- Message Banking (Real Voice Recording via MediaRecorder + IndexedDB) ---
+  async function toggleRecordVoiceBank(phraseId) {
+    if (state.recordingPhraseId === phraseId && state.mediaRecorder) {
+      state.mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast('Voice recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      state.audioChunks = [];
+      const mr = new MediaRecorder(stream);
+      state.mediaRecorder = mr;
+      state.recordingPhraseId = phraseId;
+      mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) state.audioChunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(state.audioChunks, { type: mr.mimeType || 'audio/mp4' });
+        state.mediaRecorder = null;
+        state.recordingPhraseId = null;
+        if (blob.size > 500) {
+          await VoiceBankDB.put(phraseId, blob);
+          const p = state.phrases.find(x => x.id === phraseId);
+          if (p) p.hasClip = true;
+          persistPhrases();
+          showToast('Real voice clip saved offline! Tap phrase to play.');
+        }
+        render();
+      };
+      mr.start();
+      showToast('Recording your real voice... Tap ⏹️ to save.');
+      render();
+    } catch {
+      state.recordingPhraseId = null;
+      showToast('Microphone permission denied.');
+    }
+  }
+
+  function updateSpeakButton() {
+    const btn = document.getElementById('btnSpeakMain');
+    if (!btn) return;
+    const s = ui();
+    btn.classList.toggle('speaking', state.isSpeaking);
+    btn.disabled = !state.isSpeaking && !state.inputText.trim();
+    btn.textContent = state.isSpeaking ? `⏹️ ${s.stop}` : `🔊 ${s.speak}`;
+  }
+
+  // --- Rendering ---
+  function render() {
+    applyThemeAndDirection();
+    const s = ui();
+    document.getElementById('navLabelSpeak').textContent = s.speak;
+    document.getElementById('navLabelPhrases').textContent = s.phrases;
+    document.getElementById('navLabelPrep').textContent = s.prep;
+    document.getElementById('navLabelHistory').textContent = s.history;
+
+    const titleEl = document.getElementById('topTitle');
+    titleEl.textContent = state.tab === 'speak' ? 'MuteAid' :
+      state.tab === 'phrases' ? s.phrases :
+      state.tab === 'prep' ? s.prep : s.history;
+
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+
+    const main = document.getElementById('mainContent');
+    if (state.tab === 'speak') renderSpeak(main);
+    else if (state.tab === 'phrases') renderPhrases(main);
+    else if (state.tab === 'prep') renderPrep(main);
+    else renderHistory(main);
+  }
+
+  function renderSpeak(container) {
+    const s = ui();
+    const spokenObj = getLang(state.settings.spokenLang);
+    const homeObj = getLang(state.settings.homeLang);
+    const preds = computePredictions();
+    const translit = (state.settings.translitBar && spokenObj.translit && state.inputText && !/\s$/.test(state.inputText))
+      ? suggestTransliteration(state.inputText.split(/\s+/).pop(), spokenObj.code)
+      : [];
+    const puncts = spokenObj.code === 'fa' ? ['.', '؟', '!', '،'] :
+      (spokenObj.code === 'zh' || spokenObj.code === 'ja') ? ['。', '？', '！', '、'] : ['.', '?', '!', ','];
+
+    const langBadge = (state.settings.bilingualBridge && spokenObj.code !== homeObj.code)
+      ? `🌐 ${homeObj.flag} → ${spokenObj.flag} ${spokenObj.native}`
+      : `🌐 ${spokenObj.flag} ${spokenObj.native}`;
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="h-strip">
+          <button id="btnQuickLang" class="chip lang-pill">${langBadge}</button>
+          <button class="chip ${state.settings.voiceStyle === 'normal' ? 'style-active' : ''}" data-style="normal">${s.natural}</button>
+          <button class="chip ${state.settings.voiceStyle === 'quiet' ? 'style-active' : ''}" data-style="quiet">${s.quiet}</button>
+          <button class="chip ${state.settings.voiceStyle === 'warm' ? 'style-active' : ''}" data-style="warm">${s.warm}</button>
+        </div>
+
+        <textarea id="composerInput" class="composer-input" dir="${spokenObj.rtl ? 'rtl' : 'ltr'}" placeholder="${s.placeholder}">${escapeHtml(state.inputText)}</textarea>
+
+        <div id="translitStrip" class="h-strip ${translit.length ? '' : 'hidden'}">
+          ${translit.map(t => `<button class="chip lang-pill" data-translit="${escapeAttr(t.native)}">${escapeHtml(t.native)} (${t.hint})</button>`).join('')}
+        </div>
+
+        <div class="composer-actions">
+          <button id="btnSpeakMain" class="btn-primary ${state.isSpeaking ? 'speaking' : ''}" ${!state.isSpeaking && !state.inputText.trim() ? 'disabled' : ''}>
+            ${state.isSpeaking ? `⏹️ ${s.stop}` : `🔊 ${s.speak}`}
+          </button>
+          <button id="btnUndoWord" class="btn-tonal" title="Undo word" ${!state.inputText ? 'disabled' : ''}>⌫</button>
+          <button id="btnSaveCurrent" class="btn-tonal" title="Save phrase" ${!state.inputText.trim() ? 'disabled' : ''}>🔖</button>
+          <button id="btnClearInput" class="btn-tonal" title="Clear" ${!state.inputText ? 'disabled' : ''}>✕</button>
+        </div>
+
+        <div class="punct-row">
+          <span>${s.punct}</span>
+          ${puncts.map(p => `<button class="punct-btn" data-punct="${escapeAttr(p)}">${p}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="h-strip">
+        ${CONTEXTS.map(c => `<button class="chip ${state.context === c.id ? 'active' : ''}" data-ctx="${c.id}">${c.emoji} ${s.ctx[c.id]}</button>`).join('')}
+      </div>
+
+      <div class="pred-grid">
+        ${preds.map(p => `
+          <button class="pred-tile ${p.personal ? 'personal' : ''}" data-word="${escapeAttr(p.word)}">
+            ${p.personal ? '<span class="pred-dot"></span>' : ''}
+            <span class="pred-word">${state.settings.showIcons && p.icon ? p.icon + ' ' : ''}${escapeHtml(p.word)}</span>
+            ${p.sub ? `<span class="pred-sub">${escapeHtml(p.sub)}</span>` : ''}
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    const inputEl = document.getElementById('composerInput');
+    inputEl.addEventListener('input', (e) => {
+      const prev = state.inputText;
+      state.inputText = e.target.value;
+      if (state.inputText.length > prev.length) {
+        const ch = state.inputText.slice(-1);
+        if (state.settings.speakMode === 'word' && (ch === ' ' || ch === '\n')) {
+          const w = state.inputText.trimEnd().split(/\s+/).pop();
+          if (w) speakText(w, false);
+        } else if (state.settings.speakMode === 'punct' && TERMINAL_PUNCT.has(ch)) {
+          speakText(state.inputText, true);
+        }
+      }
+      // Update predictions, transliteration bar & button state without losing keyboard focus!
+      updateSpeakButton();
+      const tStrip = document.getElementById('translitStrip');
+      if (tStrip) {
+        const nextTranslit = (state.settings.translitBar && spokenObj.translit && state.inputText && !/\s$/.test(state.inputText))
+          ? suggestTransliteration(state.inputText.split(/\s+/).pop(), spokenObj.code)
+          : [];
+        tStrip.classList.toggle('hidden', !nextTranslit.length);
+        tStrip.innerHTML = nextTranslit.map(t => `<button class="chip lang-pill" data-translit="${escapeAttr(t.native)}">${escapeHtml(t.native)} (${t.hint})</button>`).join('');
+        tStrip.querySelectorAll('[data-translit]').forEach(b => b.onclick = () => insertWord(b.dataset.translit));
+      }
+      const grid = container.querySelector('.pred-grid');
+      if (grid) {
+        const nextPreds = computePredictions();
+        grid.innerHTML = nextPreds.map(p => `
+          <button class="pred-tile ${p.personal ? 'personal' : ''}" data-word="${escapeAttr(p.word)}">
+            ${p.personal ? '<span class="pred-dot"></span>' : ''}
+            <span class="pred-word">${state.settings.showIcons && p.icon ? p.icon + ' ' : ''}${escapeHtml(p.word)}</span>
+            ${p.sub ? `<span class="pred-sub">${escapeHtml(p.sub)}</span>` : ''}
+          </button>
+        `).join('');
+        bindPredictionClicks(grid);
+      }
+      document.getElementById('btnUndoWord').disabled = !state.inputText;
+      document.getElementById('btnSaveCurrent').disabled = !state.inputText.trim();
+      document.getElementById('btnClearInput').disabled = !state.inputText;
+    });
+
+    document.getElementById('btnQuickLang').onclick = openLanguageModal;
+    container.querySelectorAll('[data-style]').forEach(b => b.onclick = () => {
+      state.settings.voiceStyle = b.dataset.style;
+      persistSettings();
+      render();
+    });
+    container.querySelectorAll('[data-translit]').forEach(b => b.onclick = () => insertWord(b.dataset.translit));
+    document.getElementById('btnSpeakMain').onclick = () => {
+      if (state.isSpeaking) { stopSpeaking(); return; }
+      speakText(state.inputText, true);
+      if (state.settings.autoClear) { state.inputText = ''; render(); }
+    };
+    document.getElementById('btnUndoWord').onclick = () => {
+      const t = state.inputText.trimEnd();
+      const idx = t.lastIndexOf(' ');
+      state.inputText = idx === -1 ? '' : t.slice(0, idx + 1);
+      render();
+    };
+    document.getElementById('btnSaveCurrent').onclick = () => {
+      const cleaned = state.inputText.trim();
+      if (!cleaned) return;
+      if (state.phrases.some(p => p.text.toLowerCase() === cleaned.toLowerCase())) {
+        showToast('Already saved in Quick Phrases');
+        return;
+      }
+      state.phrases.unshift({ id: uid(), text: cleaned, category: 'Essentials', lang: state.settings.spokenLang, hasClip: false });
+      persistPhrases();
+      showToast('Saved to Quick Phrases');
+    };
+    document.getElementById('btnClearInput').onclick = () => { state.inputText = ''; render(); };
+    container.querySelectorAll('[data-punct]').forEach(b => b.onclick = () => {
+      const t = state.inputText.trimEnd();
+      if (!t) return;
+      const sp = spokenObj.spaces ? ' ' : '';
+      state.inputText = t + b.dataset.punct + sp;
+      if (state.settings.speakMode === 'punct' && TERMINAL_PUNCT.has(b.dataset.punct)) speakText(state.inputText, true);
+      render();
+    });
+    container.querySelectorAll('[data-ctx]').forEach(b => b.onclick = () => { state.context = b.dataset.ctx; render(); });
+    bindPredictionClicks(container.querySelector('.pred-grid'));
+  }
+
+  function bindPredictionClicks(grid) {
+    if (!grid) return;
+    grid.querySelectorAll('[data-word]').forEach(b => b.onclick = () => insertWord(b.dataset.word));
+  }
+
+  function renderPhrases(container) {
+    const s = ui();
+    const activeCode = state.settings.spokenLang;
+    const activeLang = getLang(activeCode);
+
+    // Order languages: active spoken language FIRST, then next-most-populated languages!
+    const counts = {};
+    state.phrases.forEach(p => { const c = p.lang || 'en'; counts[c] = (counts[c] || 0) + 1; });
+    const availLangs = Object.keys(counts).sort((a, b) => {
+      if (a === activeCode) return -1;
+      if (b === activeCode) return 1;
+      return (counts[b] - counts[a]) || a.localeCompare(b);
+    });
+
+    if (state.phraseLangFilter !== 'ALL' && !availLangs.includes(state.phraseLangFilter)) state.phraseLangFilter = 'ALL';
+    const rank = Object.fromEntries(availLangs.map((c, i) => [c, i]));
+    const ordered = state.phraseLangFilter === 'ALL'
+      ? state.phrases.map((p, i) => ({ p, i })).sort((a, b) => (rank[a.p.lang || 'en'] - rank[b.p.lang || 'en']) || (a.i - b.i)).map(x => x.p)
+      : state.phrases.filter(p => (p.lang || 'en') === state.phraseLangFilter);
+
+    const cats = ['All', ...new Set(ordered.map(p => p.category))];
+    if (!cats.includes(state.phraseCatFilter)) state.phraseCatFilter = 'All';
+    const filtered = state.phraseCatFilter === 'All' ? ordered : ordered.filter(p => p.category === state.phraseCatFilter);
+
+    const hasActivePack = state.phrases.some(p => (p.lang || 'en') === activeCode);
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="setting-sub">${s.phrasesHint}</span>
+        <button id="btnAddPhrase" class="btn-tonal" style="height:38px;padding:0 12px;font-size:0.9rem;">＋ Add</button>
+      </div>
+
+      ${!hasActivePack || activeCode !== 'en' ? `
+        <button id="btnLoadStarterPack" class="btn-outline" style="width:100%;">
+          🌐 ${s.addStarter} (${activeLang.flag} ${activeLang.native})
+        </button>
+      ` : ''}
+
+      ${availLangs.length > 1 ? `
+        <div class="h-strip">
+          <button class="chip ${state.phraseLangFilter === 'ALL' ? 'active' : ''}" data-plang="ALL">🌐 ${s.all} (${activeLang.flag}↑)</button>
+          ${availLangs.map(c => {
+            const lo = getLang(c);
+            return `<button class="chip ${state.phraseLangFilter === c ? 'active' : ''}" data-plang="${c}">${lo.flag} ${lo.native}${c === activeCode ? ' ★' : ''}</button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      <div class="h-strip">
+        ${cats.map(cat => `<button class="chip ${state.phraseCatFilter === cat ? 'active' : ''}" data-pcat="${escapeAttr(cat)}">${cat === 'All' ? s.all : escapeHtml(cat)}</button>`).join('')}
+      </div>
+
+      <div class="list-stack">
+        ${filtered.map(p => {
+          const isStarter = p.text.trim().endsWith('...');
+          const isRec = state.recordingPhraseId === p.id;
+          const lo = getLang(p.lang || 'en');
+          return `
+            <div class="phrase-card" data-pid="${p.id}">
+              <span style="font-size:1.25rem;">${p.hasClip ? '🎙️' : isStarter ? '✏️' : '🔊'}</span>
+              <div class="phrase-body">
+                <div class="phrase-text">${escapeHtml(p.text)}</div>
+                <div class="badge-row">
+                  ${availLangs.length > 1 && state.phraseLangFilter === 'ALL' ? `<span class="badge lang">${lo.flag} ${lo.code.toUpperCase()}</span>` : ''}
+                  <span class="badge">${escapeHtml(p.category)}</span>
+                  ${p.hasClip ? '<span class="badge bank">Real Voice Banked</span>' : ''}
+                  ${isStarter ? '<span class="badge starter">Starter • tap to finish</span>' : ''}
+                </div>
+              </div>
+              ${!isStarter ? `<button class="icon-btn" data-rec="${p.id}" title="Record real voice">${isRec ? '⏹️' : '🎙️'}</button>` : ''}
+              <button class="icon-btn" data-del="${p.id}" title="Delete">🗑️</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    document.getElementById('btnAddPhrase').onclick = openAddPhraseModal;
+    const packBtn = document.getElementById('btnLoadStarterPack');
+    if (packBtn) packBtn.onclick = () => {
+      const pack = PACKS[activeCode] || PACKS.en;
+      const existing = new Set(state.phrases.map(x => x.text.toLowerCase()));
+      const toAdd = pack.phrases
+        .filter(x => !existing.has(x.text.toLowerCase()))
+        .map(x => ({ id: uid(), text: x.text, category: x.category, lang: activeCode, hasClip: false }));
+      if (!toAdd.length) { showToast('Starter phrases already added'); return; }
+      state.phrases = [...toAdd, ...state.phrases];
+      persistPhrases();
+      showToast(`Added ${toAdd.length} ${activeLang.name} phrases`);
+      render();
+    };
+
+    container.querySelectorAll('[data-plang]').forEach(b => b.onclick = () => { state.phraseLangFilter = b.dataset.plang; render(); });
+    container.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { state.phraseCatFilter = b.dataset.pcat; render(); });
+
+    container.querySelectorAll('.phrase-card').forEach(card => {
+      card.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        const p = state.phrases.find(x => x.id === card.dataset.pid);
+        if (!p) return;
+        if (p.text.trim().endsWith('...')) {
+          const base = p.text.trim().slice(0, -3).trim();
+          state.inputText = (state.inputText.trim() ? state.inputText.trim() + ' ' : '') + base + ' ';
+          state.tab = 'speak';
+          render();
+        } else if (state.settings.tapSpeaks) {
+          speakText(p.text, true, p.hasClip ? p.id : null);
+        } else {
+          state.inputText = (state.inputText.trim() ? state.inputText.trim() + ' ' : '') + p.text + ' ';
+          state.tab = 'speak';
+          render();
+        }
+      };
+    });
+
+    container.querySelectorAll('[data-rec]').forEach(b => b.onclick = (e) => {
+      e.stopPropagation();
+      toggleRecordVoiceBank(b.dataset.rec);
+    });
+    container.querySelectorAll('[data-del]').forEach(b => b.onclick = async (e) => {
+      e.stopPropagation();
+      const id = b.dataset.del;
+      await VoiceBankDB.del(id).catch(() => {});
+      state.phrases = state.phrases.filter(x => x.id !== id);
+      persistPhrases();
+      render();
+    });
+  }
+
+  function renderPrep(container) {
+    const selectedCount = state.harvest.filter(h => h.selected).length;
+    container.innerHTML = `
+      <div class="card" style="background:color-mix(in srgb, var(--primary-container) 55%, var(--surface));">
+        <div class="setting-title">🛡️ 100% On-Device & Private</div>
+        <div class="setting-sub" style="color:var(--on-primary-container);">All chat parsing, learning, and Message Banking clips run strictly inside your browser on your iPhone/iPad. Zero cloud uploads.</div>
+      </div>
+
+      <div class="card">
+        <div class="section-heading">📂 Learn from My Messages</div>
+        <div class="setting-sub">In WhatsApp, open any chat → Contact Info → Export Chat → Without Media (.txt). Pick that .txt, .eml, .mbox, or .csv file below:</div>
+        <input id="fileImportInput" type="file" accept=".txt,.csv,.eml,.mbox,text/plain" style="display:none;" />
+        <button id="btnPickImport" class="btn-outline" style="width:100%;">📁 ${state.importedFileName || 'Pick Local Chat or Email Export'}</button>
+
+        ${state.parsedExport ? `
+          ${state.parsedExport.senders.length ? `
+            <div class="setting-sub">Filter to your own sender name:</div>
+            <div class="h-strip">
+              <button class="chip ${!state.selectedSender ? 'active' : ''}" data-sender="">All lines</button>
+              ${state.parsedExport.senders.map(sn => `<button class="chip ${state.selectedSender === sn ? 'active' : ''}" data-sender="${escapeAttr(sn)}">${escapeHtml(sn)}</button>`).join('')}
+            </div>
+          ` : ''}
+          <label class="setting-row">
+            <span class="setting-sub">Strip URLs, phone numbers & emails</span>
+            <input id="chkStrip" type="checkbox" ${state.stripPrivate ? 'checked' : ''} />
+          </label>
+          <button id="btnRunExtract" class="btn-primary">Extract Recurring Phrases (${state.parsedExport.messages.length} lines)</button>
+        ` : ''}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="section-heading">Review & Approve (${state.harvest.length})</h3>
+        ${state.harvest.length ? '<button id="btnClearHarvest" class="btn-outline" style="padding:5px 10px;font-size:0.8rem;">Clear</button>' : ''}
+      </div>
+
+      ${state.harvest.length ? `
+        <div style="display:flex;gap:8px;">
+          <button id="btnApproveAll" class="btn-primary" ${!selectedCount ? 'disabled' : ''}>✅ Keep ${selectedCount} Phrases</button>
+          <button id="btnLearnOnly" class="btn-outline" ${!selectedCount ? 'disabled' : ''}>Learn Only</button>
+        </div>
+        <div class="list-stack">
+          ${state.harvest.map(h => `
+            <div class="card" style="padding:10px;gap:6px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" data-htoggle="${h.id}" ${h.selected ? 'checked' : ''} />
+                <div style="flex:1;">
+                  <div class="phrase-text">${escapeHtml(h.text)}</div>
+                  <div class="setting-sub">Used ×${h.count} • ${escapeHtml(h.category)}</div>
+                </div>
+                <button class="icon-btn" data-hplay="${h.id}">🔊</button>
+                <button class="icon-btn" data-hdel="${h.id}">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<div class="card"><span class="setting-sub">No phrases waiting for review yet. Import a WhatsApp chat export above, or tap 🎙️ on any Saved Phrase to bank your real voice!</span></div>'}
+    `;
+
+    const fileIn = document.getElementById('fileImportInput');
+    document.getElementById('btnPickImport').onclick = () => fileIn.click();
+    fileIn.onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => inspectFileText(f.name, String(reader.result || ''));
+      reader.readAsText(f);
+    };
+    container.querySelectorAll('[data-sender]').forEach(b => b.onclick = () => { state.selectedSender = b.dataset.sender; render(); });
+    const chk = document.getElementById('chkStrip');
+    if (chk) chk.onchange = () => { state.stripPrivate = chk.checked; };
+    const extBtn = document.getElementById('btnRunExtract');
+    if (extBtn) extBtn.onclick = runExtraction;
+    const clrBtn = document.getElementById('btnClearHarvest');
+    if (clrBtn) clrBtn.onclick = () => { state.harvest = []; persistHarvest(); render(); };
+
+    const approve = (savePhrases) => {
+      const chosen = state.harvest.filter(h => h.selected);
+      chosen.forEach(h => learnSentence(h.text));
+      if (savePhrases) {
+        const existing = new Set(state.phrases.map(p => p.text.toLowerCase()));
+        const added = chosen.filter(h => !existing.has(h.text.toLowerCase()))
+          .map(h => ({ id: uid(), text: h.text, category: h.category, lang: state.settings.spokenLang, hasClip: false }));
+        state.phrases = [...added, ...state.phrases];
+        persistPhrases();
+      }
+      state.harvest = state.harvest.filter(h => !h.selected);
+      persistHarvest();
+      showToast(savePhrases ? `Saved ${chosen.length} phrases!` : `Learned ${chosen.length} phrases!`);
+      render();
+    };
+    const appBtn = document.getElementById('btnApproveAll');
+    if (appBtn) appBtn.onclick = () => approve(true);
+    const lrnBtn = document.getElementById('btnLearnOnly');
+    if (lrnBtn) lrnBtn.onclick = () => approve(false);
+
+    container.querySelectorAll('[data-htoggle]').forEach(c => c.onchange = () => {
+      const item = state.harvest.find(x => x.id === c.dataset.htoggle);
+      if (item) item.selected = c.checked;
+      persistHarvest();
+      render();
+    });
+    container.querySelectorAll('[data-hplay]').forEach(b => b.onclick = () => {
+      const item = state.harvest.find(x => x.id === b.dataset.hplay);
+      if (item) speakText(item.text, false);
+    });
+    container.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => {
+      state.harvest = state.harvest.filter(x => x.id !== b.dataset.hdel);
+      persistHarvest();
+      render();
+    });
+  }
+
+  function renderHistory(container) {
+    const s = ui();
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="setting-sub">Tap any recent message to repeat it immediately.</span>
+        ${state.history.length ? `<button id="btnClearHist" class="btn-outline" style="padding:5px 10px;font-size:0.8rem;">${s.clearAll}</button>` : ''}
+      </div>
+      ${state.history.length ? `
+        <div class="list-stack">
+          ${state.history.map(h => `
+            <div class="phrase-card" data-hid="${h.id}">
+              <span>🔊</span>
+              <div class="phrase-body">
+                <div class="phrase-text">${escapeHtml(h.text)}</div>
+                <div class="setting-sub">${new Date(h.ts).toLocaleString()}</div>
+              </div>
+              <button class="icon-btn" data-hedit="${h.id}" title="Edit">✏️</button>
+              <button class="icon-btn" data-hsave="${h.id}" title="Save">🔖</button>
+              <button class="icon-btn" data-hrem="${h.id}" title="Delete">🗑️</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<div class="card"><span class="setting-sub">No spoken history yet.</span></div>'}
+    `;
+
+    const clr = document.getElementById('btnClearHist');
+    if (clr) clr.onclick = () => { state.history = []; persistHistory(); render(); };
+    container.querySelectorAll('.phrase-card').forEach(card => {
+      card.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        const h = state.history.find(x => x.id === card.dataset.hid);
+        if (h) speakText(h.text, false);
+      };
+    });
+    container.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => {
+      const h = state.history.find(x => x.id === b.dataset.hedit);
+      if (h) { state.inputText = h.text + ' '; state.tab = 'speak'; render(); }
+    });
+    container.querySelectorAll('[data-hsave]').forEach(b => b.onclick = () => {
+      const h = state.history.find(x => x.id === b.dataset.hsave);
+      if (h) {
+        state.phrases.unshift({ id: uid(), text: h.text, category: 'Essentials', lang: state.settings.spokenLang, hasClip: false });
+        persistPhrases();
+        showToast('Saved to Quick Phrases');
+      }
+    });
+    container.querySelectorAll('[data-hrem]').forEach(b => b.onclick = () => {
+      state.history = state.history.filter(x => x.id !== b.dataset.hrem);
+      persistHistory();
+      render();
+    });
+  }
+
+  // --- Modals: Language/Bridge, Add Phrase, Settings, Glossary ---
+  function openModal(html, bindFn) {
+    const backdrop = document.getElementById('modalBackdrop');
+    const sheet = document.getElementById('modalSheet');
+    sheet.innerHTML = html;
+    backdrop.classList.remove('hidden');
+    if (bindFn) bindFn(sheet);
+  }
+  function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+  document.getElementById('modalBackdrop').onclick = (e) => { if (e.target.id === 'modalBackdrop') closeModal(); };
+
+  function openLanguageModal() {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Language & Bilingual Bridge</strong>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+      <label class="setting-row">
+        <div>
+          <div class="setting-title">Bilingual Bridge Mode (Dual-Label Tiles)</div>
+          <div class="setting-sub">Show your native home language under spoken words</div>
+        </div>
+        <input id="mBridge" type="checkbox" ${state.settings.bilingualBridge ? 'checked' : ''} />
+      </label>
+      <div id="mHomeWrap" class="${state.settings.bilingualBridge ? '' : 'hidden'}">
+        <div class="setting-sub" style="margin-bottom:6px;">Home / Reading Language:</div>
+        <div class="h-strip">
+          ${LANGUAGES.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
+        </div>
+      </div>
+      <div class="section-heading">Spoken Output Language (12 Languages)</div>
+      <div class="list-stack">
+        ${LANGUAGES.map(l => `
+          <button class="chip ${state.settings.spokenLang === l.code ? 'active' : ''}" style="text-align:left;padding:10px 12px;" data-spokelang="${l.code}">
+            ${l.flag} ${l.name}${l.name !== l.native ? ` (${l.native})` : ''}
+          </button>
+        `).join('')}
+      </div>
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelector('#mBridge').onchange = (e) => {
+        state.settings.bilingualBridge = e.target.checked;
+        persistSettings();
+        sheet.querySelector('#mHomeWrap').classList.toggle('hidden', !e.target.checked);
+        render();
+      };
+      sheet.querySelectorAll('[data-homelang]').forEach(b => b.onclick = () => {
+        state.settings.homeLang = b.dataset.homelang;
+        persistSettings();
+        render();
+        openLanguageModal();
+      });
+      sheet.querySelectorAll('[data-spokelang]').forEach(b => b.onclick = () => {
+        state.settings.spokenLang = b.dataset.spokelang;
+        if (!state.settings.bilingualBridge) state.settings.homeLang = b.dataset.spokelang;
+        persistSettings();
+        closeModal();
+        render();
+        showToast(`Language: ${getLang(b.dataset.spokelang).native}`);
+      });
+    });
+  }
+
+  function openAddPhraseModal() {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Add Saved Phrase</strong>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+      <input id="pText" type="text" placeholder="Phrase (end with ... for a starter)" />
+      <input id="pCat" type="text" value="Essentials" placeholder="Category (Essentials, Faith, Medical...)" />
+      <button id="pSave" class="btn-primary">Save Phrase</button>
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelector('#pSave').onclick = () => {
+        const t = sheet.querySelector('#pText').value.trim();
+        const c = sheet.querySelector('#pCat').value.trim() || 'Essentials';
+        if (!t) return;
+        state.phrases.unshift({ id: uid(), text: t, category: c, lang: state.settings.spokenLang, hasClip: false });
+        persistPhrases();
+        closeModal();
+        render();
+      };
+    });
+  }
+
+  function openSettingsModal() {
+    loadVoices();
+    const langCode = state.settings.spokenLang;
+    const langVoices = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
+    const voiceOptions = langVoices.length ? langVoices : state.voices;
+    const activeVoiceName = state.settings.voiceByLang[langCode] || '';
+
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>⚙️ ${ui().settings}</strong>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+
+      <div class="section-heading">Voice & Speech (${getLang(langCode).flag} ${getLang(langCode).name})</div>
+      <select id="sVoice">
+        <option value="">Auto Best Device Voice</option>
+        ${voiceOptions.map(v => `<option value="${escapeAttr(v.name)}" ${v.name === activeVoiceName ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
+      </select>
+      <button id="sTestVoice" class="btn-outline">🔊 Test Voice</button>
+
+      <div>
+        <div class="setting-sub">Speaking Speed: <strong id="sRateVal">${state.settings.speechRate.toFixed(2)}x</strong></div>
+        <input id="sRate" type="range" min="0.5" max="1.8" step="0.05" value="${state.settings.speechRate}" />
+      </div>
+      <div>
+        <div class="setting-sub">Voice Pitch: <strong id="sPitchVal">${state.settings.pitch.toFixed(2)}x</strong></div>
+        <input id="sPitch" type="range" min="0.6" max="1.5" step="0.05" value="${state.settings.pitch}" />
+      </div>
+
+      <div class="setting-sub">Speaking Mode:</div>
+      <div class="h-strip">
+        <button class="chip ${state.settings.speakMode === 'manual' ? 'active' : ''}" data-smode="manual">Tap Speak</button>
+        <button class="chip ${state.settings.speakMode === 'word' ? 'active' : ''}" data-smode="word">Each Word</button>
+        <button class="chip ${state.settings.speakMode === 'punct' ? 'active' : ''}" data-smode="punct">On . ? !</button>
+      </div>
+
+      <div class="section-heading">Display & Accessibility</div>
+      <div class="h-strip">
+        <button class="chip ${state.settings.theme === 'dark' ? 'active' : ''}" data-theme="dark">Dark</button>
+        <button class="chip ${state.settings.theme === 'light' ? 'active' : ''}" data-theme="light">Light</button>
+        <button class="chip ${state.settings.theme === 'system' ? 'active' : ''}" data-theme="system">System</button>
+      </div>
+      <label class="setting-row"><span class="setting-title">Large Print</span><input id="sLarge" type="checkbox" ${state.settings.largePrint ? 'checked' : ''} /></label>
+      <label class="setting-row"><span class="setting-title">Word Dividers</span><input id="sDiv" type="checkbox" ${state.settings.wordDividers ? 'checked' : ''} /></label>
+      <label class="setting-row"><span class="setting-title">Auto-Clear After Speaking</span><input id="sClear" type="checkbox" ${state.settings.autoClear ? 'checked' : ''} /></label>
+      <label class="setting-row"><span class="setting-title">Saved Phrases: Speak on Tap</span><input id="sTapSpeak" type="checkbox" ${state.settings.tapSpeaks ? 'checked' : ''} /></label>
+
+      <div class="section-heading">Attention Alert</div>
+      <div class="h-strip">
+        <button class="chip ${state.settings.attentionSound === 'chime' ? 'active' : ''}" data-asnd="chime">Gentle Chime</button>
+        <button class="chip ${state.settings.attentionSound === 'double' ? 'active' : ''}" data-asnd="double">Double Bell</button>
+        <button class="chip ${state.settings.attentionSound === 'clear' ? 'active' : ''}" data-asnd="clear">Clear Alert</button>
+      </div>
+      <label class="setting-row"><span class="setting-title">Visual Screen Flash on Alert</span><input id="sFlash" type="checkbox" ${state.settings.attentionFlash ? 'checked' : ''} /></label>
+
+      <div class="section-heading">Personal Vocabulary & Guide</div>
+      <div style="display:flex;gap:8px;">
+        <input id="sCustomWord" type="text" placeholder="Add custom name or word" style="flex:1;" />
+        <button id="sAddWord" class="btn-tonal">＋</button>
+      </div>
+      <button id="sOpenGlossary" class="btn-outline">📖 ${ui().glossary}</button>
+      <a href="privacy-policy.html" target="_blank" class="btn-outline" style="text-decoration:none;">🛡️ Privacy Policy (Zero Data Collected)</a>
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelector('#sVoice').onchange = (e) => {
+        if (e.target.value) state.settings.voiceByLang[langCode] = e.target.value;
+        else delete state.settings.voiceByLang[langCode];
+        persistSettings();
+        speakText((PACKS[langCode] || PACKS.en).preview, false);
+      };
+      sheet.querySelector('#sTestVoice').onclick = () => speakText((PACKS[langCode] || PACKS.en).preview, false);
+      sheet.querySelector('#sRate').oninput = (e) => {
+        state.settings.speechRate = parseFloat(e.target.value);
+        sheet.querySelector('#sRateVal').textContent = state.settings.speechRate.toFixed(2) + 'x';
+        persistSettings();
+      };
+      sheet.querySelector('#sPitch').oninput = (e) => {
+        state.settings.pitch = parseFloat(e.target.value);
+        sheet.querySelector('#sPitchVal').textContent = state.settings.pitch.toFixed(2) + 'x';
+        persistSettings();
+      };
+      sheet.querySelectorAll('[data-smode]').forEach(b => b.onclick = () => { state.settings.speakMode = b.dataset.smode; persistSettings(); openSettingsModal(); });
+      sheet.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { state.settings.theme = b.dataset.theme; persistSettings(); applyThemeAndDirection(); openSettingsModal(); });
+      sheet.querySelector('#sLarge').onchange = (e) => { state.settings.largePrint = e.target.checked; persistSettings(); render(); };
+      sheet.querySelector('#sDiv').onchange = (e) => { state.settings.wordDividers = e.target.checked; persistSettings(); render(); };
+      sheet.querySelector('#sClear').onchange = (e) => { state.settings.autoClear = e.target.checked; persistSettings(); };
+      sheet.querySelector('#sTapSpeak').onchange = (e) => { state.settings.tapSpeaks = e.target.checked; persistSettings(); };
+      sheet.querySelectorAll('[data-asnd]').forEach(b => b.onclick = () => { state.settings.attentionSound = b.dataset.asnd; persistSettings(); triggerAttentionAlert(); openSettingsModal(); });
+      sheet.querySelector('#sFlash').onchange = (e) => { state.settings.attentionFlash = e.target.checked; persistSettings(); };
+      sheet.querySelector('#sAddWord').onclick = () => {
+        const w = sheet.querySelector('#sCustomWord').value.trim();
+        if (!w) return;
+        if (!state.model.custom.includes(w)) state.model.custom.push(w);
+        persistModel();
+        sheet.querySelector('#sCustomWord').value = '';
+        showToast(`Added "${w}"`);
+        render();
+      };
+      sheet.querySelector('#sOpenGlossary').onclick = openGlossaryModal;
+    });
+  }
+
+  function openGlossaryModal() {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="brand">
+          <img src="icons/icon-192.png" alt="MuteAid" />
+          <div>
+            <strong>MuteAid Plain-Language Guide</strong>
+            <div class="setting-sub">Your voice through your device. Be heard.</div>
+          </div>
+        </div>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+      ${GLOSSARY.map(g => `
+        <div class="card" style="padding:10px;gap:4px;">
+          <div class="setting-title">${escapeHtml(g.term)}</div>
+          <div class="setting-sub">${escapeHtml(g.def)}</div>
+        </div>
+      `).join('')}
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+    });
+  }
+
+  // --- Show Large Overlay ---
+  function openShowLarge() {
+    const ov = document.getElementById('showLargeOverlay');
+    const txt = (state.inputText.trim() || (state.history[0] && state.history[0].text) || 'I have lost my voice.');
+    const el = document.getElementById('showLargeText');
+    el.textContent = txt;
+    el.style.fontSize = txt.length <= 20 ? '3.4rem' : txt.length <= 50 ? '2.5rem' : '1.9rem';
+    el.dir = getLang(state.settings.spokenLang).rtl ? 'rtl' : 'ltr';
+    ov.classList.remove('hidden');
+  }
+
+  document.getElementById('btnShowLarge').onclick = openShowLarge;
+  document.getElementById('btnCloseLarge').onclick = () => document.getElementById('showLargeOverlay').classList.add('hidden');
+  document.getElementById('btnFlipLarge').onclick = () => {
+    state.largeFlipped = !state.largeFlipped;
+    document.getElementById('showLargeText').classList.toggle('flipped', state.largeFlipped);
+  };
+  document.getElementById('btnContrastLarge').onclick = () => {
+    state.largeContrast = (state.largeContrast + 1) % 3;
+    const ov = document.getElementById('showLargeOverlay');
+    ov.classList.toggle('contrast-light', state.largeContrast === 1);
+    ov.classList.toggle('contrast-yellow', state.largeContrast === 2);
+  };
+  document.getElementById('btnSpeakLarge').onclick = () => speakText(document.getElementById('showLargeText').textContent, false);
+
+  // --- Write / Draw Pad (Finger & Apple Pencil) ---
+  const drawState = { strokes: [], current: null, color: '#0C1F3A', width: 9, flipped: false };
+  const canvas = document.getElementById('drawCanvas');
+  const ctx2d = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('drawCanvasWrap');
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = wrap.clientWidth * dpr;
+    canvas.height = wrap.clientHeight * dpr;
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redrawCanvas();
+  }
+
+  function redrawCanvas() {
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    const all = drawState.current ? [...drawState.strokes, drawState.current] : drawState.strokes;
+    all.forEach(st => {
+      if (!st.pts.length) return;
+      ctx2d.strokeStyle = st.color;
+      ctx2d.lineWidth = st.width;
+      ctx2d.lineCap = 'round';
+      ctx2d.lineJoin = 'round';
+      ctx2d.beginPath();
+      ctx2d.moveTo(st.pts[0].x, st.pts[0].y);
+      if (st.pts.length === 1) ctx2d.lineTo(st.pts[0].x + 0.1, st.pts[0].y + 0.1);
+      for (let i = 1; i < st.pts.length; i++) ctx2d.lineTo(st.pts[i].x, st.pts[i].y);
+      ctx2d.stroke();
+    });
+  }
+
+  function canvasPt(e) {
+    const rect = canvas.getBoundingClientRect();
+    let x = e.clientX - rect.left;
+    let y = e.clientY - rect.top;
+    if (drawState.flipped) { x = rect.width - x; y = rect.height - y; }
+    return { x, y };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drawState.current = { color: drawState.color, width: drawState.width, pts: [canvasPt(e)] };
+    redrawCanvas();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawState.current) return;
+    drawState.current.pts.push(canvasPt(e));
+    redrawCanvas();
+  });
+  const endStroke = () => {
+    if (drawState.current) {
+      drawState.strokes.push(drawState.current);
+      drawState.current = null;
+      redrawCanvas();
+    }
+  };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  document.getElementById('btnDrawPad').onclick = () => {
+    document.getElementById('drawPadOverlay').classList.remove('hidden');
+    requestAnimationFrame(resizeCanvas);
+  };
+  document.getElementById('btnCloseDraw').onclick = () => document.getElementById('drawPadOverlay').classList.add('hidden');
+  document.getElementById('btnUndoDraw').onclick = () => { drawState.strokes.pop(); redrawCanvas(); };
+  document.getElementById('btnClearDraw').onclick = () => { drawState.strokes = []; redrawCanvas(); };
+  document.getElementById('btnFlipDraw').onclick = () => {
+    drawState.flipped = !drawState.flipped;
+    document.getElementById('drawCanvasWrap').classList.toggle('flipped', drawState.flipped);
+  };
+  document.querySelectorAll('#drawColors .color-dot').forEach(b => b.onclick = () => {
+    drawState.color = b.dataset.color;
+    document.querySelectorAll('#drawColors .color-dot').forEach(x => x.classList.toggle('selected', x === b));
+  });
+  document.querySelectorAll('#drawWidths .chip').forEach(b => b.onclick = () => {
+    drawState.width = parseFloat(b.dataset.width);
+    document.querySelectorAll('#drawWidths .chip').forEach(x => x.classList.toggle('active', x === b));
+  });
+
+  // Topbar & Bottom Nav bindings
+  document.getElementById('btnAlert').onclick = triggerAttentionAlert;
+  document.getElementById('btnSettings').onclick = openSettingsModal;
+  document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+
+  // Smart iOS Safari Install Banner
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIos && !isStandalone && !localStorage.getItem('muteaid_dismiss_ios_banner')) {
+    document.getElementById('iosInstallBanner').classList.remove('hidden');
+  }
+  document.getElementById('btnDismissInstall').onclick = () => {
+    document.getElementById('iosInstallBanner').classList.add('hidden');
+    localStorage.setItem('muteaid_dismiss_ios_banner', '1');
+  };
+
+  // Register Offline Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function escapeAttr(s) {
+    return escapeHtml(s).replace(/"/g,'&quot;');
+  }
+
+  render();
+})();

@@ -1,0 +1,530 @@
+// MuteAid Web & iOS PWA — 12-Language Vocabulary, UI Strings, Bilingual Bridge, Transliteration & Glossary
+window.MuteAidData = (() => {
+  const LANGUAGES = [
+    { code: 'en', name: 'English', native: 'English', bcp47: 'en-US', flag: '🇬🇧', rtl: false, spaces: true, translit: false },
+    { code: 'nl', name: 'Dutch', native: 'Nederlands', bcp47: 'nl-BE', flag: '🇧🇪', rtl: false, spaces: true, translit: false },
+    { code: 'fr', name: 'French', native: 'Français', bcp47: 'fr-FR', flag: '🇫🇷', rtl: false, spaces: true, translit: false },
+    { code: 'pt', name: 'Portuguese', native: 'Português', bcp47: 'pt-BR', flag: '🇧🇷', rtl: false, spaces: true, translit: false },
+    { code: 'it', name: 'Italian', native: 'Italiano', bcp47: 'it-IT', flag: '🇮🇹', rtl: false, spaces: true, translit: false },
+    { code: 'ru', name: 'Russian', native: 'Русский', bcp47: 'ru-RU', flag: '🇷🇺', rtl: false, spaces: true, translit: true },
+    { code: 'hy', name: 'Armenian', native: 'Հայերեն', bcp47: 'hy-AM', flag: '🇦🇲', rtl: false, spaces: true, translit: true },
+    { code: 'am', name: 'Amharic', native: 'አማርኛ', bcp47: 'am-ET', flag: '🇪🇹', rtl: false, spaces: true, translit: true },
+    { code: 'zh', name: 'Chinese', native: '中文', bcp47: 'zh-CN', flag: '🇨🇳', rtl: false, spaces: false, translit: true },
+    { code: 'ja', name: 'Japanese', native: '日本語', bcp47: 'ja-JP', flag: '🇯🇵', rtl: false, spaces: false, translit: true },
+    { code: 'tr', name: 'Turkish', native: 'Türkçe', bcp47: 'tr-TR', flag: '🇹🇷', rtl: false, spaces: true, translit: false },
+    { code: 'fa', name: 'Persian', native: 'فارسی', bcp47: 'fa-IR', flag: '🇮🇷', rtl: true, spaces: true, translit: true }
+  ];
+
+  const CONTEXTS = [
+    { id: 'everyday', emoji: '💬' },
+    { id: 'faith', emoji: '🙏' },
+    { id: 'home', emoji: '🏠' },
+    { id: 'medical', emoji: '🩺' },
+    { id: 'food', emoji: '☕' },
+    { id: 'shopping', emoji: '🛒' },
+    { id: 'urgent', emoji: '🚨' },
+    { id: 'feelings', emoji: '🙂' },
+    { id: 'work', emoji: '💼' }
+  ];
+
+  const WORD_ICONS = {
+    yes: '✅', no: '❌', thank: '🙏', thanks: '🙏', please: '🙏', sorry: '😔',
+    wait: '✋', hold: '✋', hello: '👋', hi: '👋', where: '📍', help: '🆘',
+    water: '💧', tea: '🍵', coffee: '☕', check: '🧾', menu: '📋', honey: '🍯',
+    praise: '🙌', god: '✨', pray: '🙏', amen: '🙏', bless: '✨', bible: '📖', church: '⛪',
+    doctor: '🩺', pain: '🤕', medicine: '💊', throat: '🗣️', home: '🏠', phone: '📱',
+    love: '❤️', happy: '😊', tired: '😴', stop: '🛑', emergency: '🚨'
+  };
+
+  // Cross-language concept rows for Bilingual Bridge Mode (dual-label tiles)
+  const CONCEPT_KEYS = ['en','nl','fr','pt','it','ru','hy','am','zh','ja','tr','fa'];
+  const CONCEPTS_RAW = [
+    ['I','Ik','Je','Eu','Io','Я','Ես','እኔ','我','私','Ben','من'],
+    ['You','Jij','Vous','Você','Tu','Вы','Դուք','አንተ','你','あなた','Sen','شما'],
+    ['We','Wij','Nous','Nós','Noi','Мы','Մենք','እኛ','我们','私たち','Biz','ما'],
+    ['Yes','Ja','Oui','Sim','Sì','Да','Այո','አዎ','是','はい','Evet','بله'],
+    ['No','Nee','Non','Não','No','Нет','Ոչ','አይ','不是','いいえ','Hayır','نه'],
+    ['Please','Alstublieft',"S'il vous plaît",'Por favor','Per favore','Пожалуйста','Խնդրում եմ','እባክዎ','请','お願いします','Lütfen','لطفاً'],
+    ['Thank','Dank','Merci','Obrigado','Grazie','Спасибо','Շնորհակալություն','አመሰግናለሁ','谢谢','ありがとう','Teşekkürler','ممنون'],
+    ['Hello','Hallo','Bonjour','Olá','Ciao','Привет','Բարև','ሰላም','你好','こんにちは','Merhaba','سلام'],
+    ['Sorry','Sorry','Pardon','Desculpa','Scusa','Извините','Կներեք','ይቅርታ','对不起','すみません','Özür dilerim','ببخشید'],
+    ['Help','Help','Aide','Ajuda','Aiuto','Помощь','Օգնություն','እርዳታ','帮助','助けて','Yardım','کمک'],
+    ['Wait','Wacht','Attendez','Espere','Aspetta','Подождите','Սպասեք','ቆዩ','等一下','待って','Bekle','صبر کن'],
+    ['Voice','Stem','Voix','Voz','Voce','Голос','Ձայն','ድምፅ','声音','声','Ses','صدا'],
+    ['Water','Water','Eau','Água','Acqua','Вода','Ջուր','ውሃ','水','水','Su','آب'],
+    ['Tea','Thee','Thé','Chá','Tè','Чай','Թեյ','ሻይ','茶','お茶','Çay','چای'],
+    ['Coffee','Koffie','Café','Café','Caffè','Кофе','Սուրճ','ቡና','咖啡','コーヒー','Kahve','قهوه'],
+    ['Warm','Warm','Chaud','Morno','Caldo','Тёплый','Տաք','ሙቅ','温热','温かい','Ilık','گرم'],
+    ['Honey','Honing','Miel','Mel','Miele','Мёд','Մեղր','ማር','蜂蜜','はちみつ','Bal','عسل'],
+    ['Doctor','Dokter','Médecin','Médico','Medico','Врач','Բժիշկ','ዶክተር','医生','医者','Doktor','دکتر'],
+    ['Pain','Pijn','Douleur','Dor','Dolore','Боль','Ցավ','ህመም','痛','痛み','Ağrı','درد'],
+    ['Throat','Keel','Gorge','Garganta','Gola','Горло','Կոկորդ','ጉሮሮ','喉咙','のど','Boğaz','گلو'],
+    ['Medicine','Medicijn','Médicament','Remédio','Medicina','Лекарство','Դեղ','መድኃኒት','药','薬','İlaç','دارو'],
+    ['Home','Thuis','Maison','Casa','Casa','Дом','Տուն','ቤት','家','家','Ev','خانه'],
+    ['God','God','Dieu','Deus','Dio','Бог','Աստված','እግዚአብሔር','上帝','神様','Tanrı','خدا'],
+    ['Pray','Bidden','Prier','Orar','Pregare','Молиться','Աղոթել','ጸሎት','祷告','祈る','Dua','دعا'],
+    ['Praise','Prijs','Louez','Louve','Lode','Слава','Փառք','ምስጋና','赞美','賛美','Övgü','ستایش'],
+    ['Bible','Bijbel','Bible','Bíblia','Bibbia','Библия','Աստվածաշունչ','መጽሐፍ ቅዱስ','圣经','聖書','İncil','کتاب مقدس'],
+    ['Church','Kerk','Église','Igreja','Chiesa','Церковь','Եկեղեցի','ቤተክርስቲያን','教会','教会','Kilise','کلیسا'],
+    ['Amen','Amen','Amen','Amém','Amen','Аминь','Ամեն','አሜን','阿门','アーメン','Amin','آمین'],
+    ['Bless','Zegene','Bénisse','Abençoe','Benedica','Благослови','Օրհնի','ይባርክ','祝福','祝福','Kutsasın','برکت'],
+    ['Where','Waar','Où','Onde','Dove','Где','Որտեղ','የት','哪里','どこ','Nerede','کجا'],
+    ['Now','Nu','Maintenant','Agora','Adesso','Сейчас','Հիմա','አሁን','现在','今','Şimdi','الان'],
+    ['Today','Vandaag',"Aujourd'hui",'Hoje','Oggi','Сегодня','Այսօր','ዛሬ','今天','今日','Bugün','امروز'],
+    ['Check','Rekening','Addition','Conta','Conto','Счёт','Հաշիվ','ሂሳብ','买单','お会計','Hesap','صورتحساب'],
+    ['Emergency','Noodgeval','Urgence','Emergência','Emergenza','Срочно','Շտապ','አስቸኳይ','紧急','緊急','Acil','اورژانسی'],
+    ['Tired','Moe','Fatigué','Cansado','Stanco','Устал','Հոգնած','ደክሞኛል','累','疲れた','Yorgun','خسته'],
+    ['Good','Goed','Bon','Bom','Buono','Хорошо','Լավ','ጥሩ','好','良い','İyi','خوب']
+  ].map(row => {
+    const obj = {};
+    CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
+    return obj;
+  });
+
+  function translateWord(word, from, to) {
+    if (from === to) return null;
+    const key = word.trim().toLowerCase();
+    const hit = CONCEPTS_RAW.find(r => (r[from] || '').toLowerCase() === key);
+    return hit ? hit[to] : null;
+  }
+
+  function findBridgeMatches(prefix, spoken, home) {
+    if (spoken === home || !prefix) return [];
+    const p = prefix.toLowerCase();
+    return CONCEPTS_RAW
+      .filter(r => (r[home] || '').toLowerCase().startsWith(p))
+      .map(r => ({ word: r[spoken], label: r[home] }));
+  }
+
+  const UI_STRINGS = {
+    en: {
+      speak: 'Speak', phrases: 'Phrases', prep: 'Voice Prep', history: 'History', settings: 'Settings',
+      stop: 'Stop', punct: 'Punctuation:', placeholder: 'Tap predicted words below or type here...',
+      all: 'All', natural: 'Natural', quiet: 'Quiet', warm: 'Warm',
+      addStarter: 'Add Starter Phrases', clearAll: 'Clear All', glossary: 'Plain-Language Guide',
+      phrasesHint: 'Tap to speak. Tap 🎙️ on any phrase to bank your real voice offline.',
+      ctx: { everyday:'Everyday', faith:'Faith', home:'Home', medical:'Medical', food:'Food & Drink', shopping:'Shopping', urgent:'Urgent', feelings:'Feelings', work:'Work' }
+    },
+    nl: {
+      speak: 'Spreek', phrases: 'Zinnen', prep: 'Voorbereiding', history: 'Geschiedenis', settings: 'Instellingen',
+      stop: 'Stop', punct: 'Leestekens:', placeholder: 'Tik op woorden hieronder of typ hier...',
+      all: 'Alles', natural: 'Natuurlijk', quiet: 'Zacht', warm: 'Warm',
+      addStarter: 'Startzinnen toevoegen', clearAll: 'Alles wissen', glossary: 'Uitleg & Woordenlijst',
+      phrasesHint: 'Tik om te spreken. Tik op 🎙️ om je eigen echte stem op te nemen.',
+      ctx: { everyday:'Dagelijks', faith:'Geloof', home:'Thuis', medical:'Medisch', food:'Eten & Drinken', shopping:'Winkelen', urgent:'Dringend', feelings:'Gevoelens', work:'Werk' }
+    },
+    fr: {
+      speak: 'Parler', phrases: 'Phrases', prep: 'Préparation', history: 'Historique', settings: 'Paramètres',
+      stop: 'Arrêter', punct: 'Ponctuation :', placeholder: 'Touchez un mot ou écrivez ici...',
+      all: 'Tout', natural: 'Naturel', quiet: 'Doux', warm: 'Chaleureux',
+      addStarter: 'Ajouter phrases de départ', clearAll: 'Tout effacer', glossary: 'Guide simple',
+      phrasesHint: 'Touchez pour parler. Touchez 🎙️ pour enregistrer votre vraie voix.',
+      ctx: { everyday:'Quotidien', faith:'Foi', home:'Maison', medical:'Médical', food:'Repas', shopping:'Courses', urgent:'Urgent', feelings:'Émotions', work:'Travail' }
+    },
+    pt: {
+      speak: 'Falar', phrases: 'Frases', prep: 'Preparar', history: 'Histórico', settings: 'Configurações',
+      stop: 'Parar', punct: 'Pontuação:', placeholder: 'Toque nas palavras abaixo ou digite aqui...',
+      all: 'Tudo', natural: 'Natural', quiet: 'Suave', warm: 'Alegre',
+      addStarter: 'Adicionar frases iniciais', clearAll: 'Limpar tudo', glossary: 'Guia simples',
+      phrasesHint: 'Toque para falar. Toque em 🎙️ para gravar sua própria voz.',
+      ctx: { everyday:'Dia a dia', faith:'Fé', home:'Casa', medical:'Médico', food:'Comida', shopping:'Compras', urgent:'Urgente', feelings:'Sentimentos', work:'Trabalho' }
+    },
+    it: {
+      speak: 'Parla', phrases: 'Frasi', prep: 'Prepara', history: 'Cronologia', settings: 'Impostazioni',
+      stop: 'Ferma', punct: 'Punteggiatura:', placeholder: 'Tocca le parole qui sotto o scrivi qui...',
+      all: 'Tutto', natural: 'Naturale', quiet: 'Basso', warm: 'Caldo',
+      addStarter: 'Aggiungi frasi iniziali', clearAll: 'Cancella tutto', glossary: 'Guida semplice',
+      phrasesHint: 'Tocca per parlare. Tocca 🎙️ per registrare la tua vera voce.',
+      ctx: { everyday:'Quotidiano', faith:'Fede', home:'Casa', medical:'Medico', food:'Cibo', shopping:'Spesa', urgent:'Urgente', feelings:'Emozioni', work:'Lavoro' }
+    },
+    ru: {
+      speak: 'Сказать', phrases: 'Фразы', prep: 'Подготовка', history: 'История', settings: 'Настройки',
+      stop: 'Стоп', punct: 'Знаки:', placeholder: 'Нажмите слово ниже или введите текст...',
+      all: 'Все', natural: 'Обычный', quiet: 'Тихо', warm: 'Тепло',
+      addStarter: 'Добавить стартовые фразы', clearAll: 'Очистить', glossary: 'Справочник',
+      phrasesHint: 'Нажмите, чтобы сказать. Нажмите 🎙️, чтобы записать свой голос.',
+      ctx: { everyday:'Каждый день', faith:'Вера', home:'Дом', medical:'Медицина', food:'Еда', shopping:'Покупки', urgent:'Срочно', feelings:'Чувства', work:'Работа' }
+    },
+    hy: {
+      speak: 'Խոսել', phrases: 'Արտահայտ.', prep: 'Պատրաստ.', history: 'Պատմ.', settings: 'Կարգավորում',
+      stop: 'Կանգ', punct: 'Կետադրություն՝', placeholder: 'Սեղմեք բառի վրա կամ գրեք այստեղ...',
+      all: 'Բոլորը', natural: 'Բնական', quiet: 'Կամաց', warm: 'Ջերմ',
+      addStarter: 'Ավելացնել հիմնական արտահայտ.', clearAll: 'Մաքրել', glossary: 'Ուղեցույց',
+      phrasesHint: 'Սեղմեք խոսելու համար։ Սեղմեք 🎙️ ձեր իրական ձայնը պահելու համար։',
+      ctx: { everyday:'Առօրյա', faith:'Հավատ', home:'Տուն', medical:'Բժշկական', food:'Սնունդ', shopping:'Գնումներ', urgent:'Շտապ', feelings:'Զգացմունք', work:'Աշխատանք' }
+    },
+    am: {
+      speak: 'ተናገር', phrases: 'ሐረጎች', prep: 'ዝግጅት', history: 'ታሪክ', settings: 'ቅንብሮች',
+      stop: 'አቁም', punct: 'ሥርዓተ ነጥብ፡', placeholder: 'ከታች ቃላትን ይንኩ ወይም እዚህ ይጻፉ...',
+      all: 'ሁሉም', natural: 'ተፈጥሯዊ', quiet: 'ቀስ ብሎ', warm: 'ሞቅ ያለ',
+      addStarter: 'መነሻ ሐረጎችን ጨምር', clearAll: 'አጽዳ', glossary: 'መመሪያ',
+      phrasesHint: 'ለመናገር ይንኩ። ድምፅዎን ለመቅዳት 🎙️ ይንኩ።',
+      ctx: { everyday:'ዕለታዊ', faith:'እምነት', home:'ቤት', medical:'ሕክምና', food:'ምግብ', shopping:'ግዢ', urgent:'አስቸኳይ', feelings:'ስሜት', work:'ሥራ' }
+    },
+    zh: {
+      speak: '朗读', phrases: '常用语', prep: '语音准备', history: '历史', settings: '设置',
+      stop: '停止', punct: '标点：', placeholder: '点击下方词语或输入（支持拼音）...',
+      all: '全部', natural: '自然', quiet: '轻声', warm: '温暖',
+      addStarter: '添加常用语', clearAll: '清空', glossary: '通俗指南',
+      phrasesHint: '点击朗读。点击 🎙️ 可离线录制您自己的真实声音。',
+      ctx: { everyday:'日常', faith:'信仰', home:'居家', medical:'医疗', food:'餐饮', shopping:'购物', urgent:'紧急', feelings:'心情', work:'工作' }
+    },
+    ja: {
+      speak: '話す', phrases: '定型文', prep: '音声準備', history: '履歴', settings: '設定',
+      stop: '停止', punct: '句読点：', placeholder: '下の言葉をタップするか入力してください...',
+      all: 'すべて', natural: '自然', quiet: '静か', warm: '明るい',
+      addStarter: '基本フレーズを追加', clearAll: '削除', glossary: 'ガイド',
+      phrasesHint: 'タップで読み上げ。🎙️ で自分の声を録音できます。',
+      ctx: { everyday:'日常', faith:'信仰', home:'自宅', medical:'医療', food:'食事', shopping:'買い物', urgent:'緊急', feelings:'気持ち', work:'仕事' }
+    },
+    tr: {
+      speak: 'Konuş', phrases: 'Cümleler', prep: 'Hazırlık', history: 'Geçmiş', settings: 'Ayarlar',
+      stop: 'Durdur', punct: 'Noktalama:', placeholder: 'Aşağıdaki kelimelere dokunun veya yazın...',
+      all: 'Tümü', natural: 'Doğal', quiet: 'Alçak', warm: 'Sıcak',
+      addStarter: 'Başlangıç cümlelerini ekle', clearAll: 'Temizle', glossary: 'Rehber',
+      phrasesHint: 'Konuşmak için dokunun. Gerçek sesinizi kaydetmek için 🎙️ dokunun.',
+      ctx: { everyday:'Günlük', faith:'İnanç', home:'Ev', medical:'Sağlık', food:'Yemek', shopping:'Alışveriş', urgent:'Acil', feelings:'Duygular', work:'İş' }
+    },
+    fa: {
+      speak: 'پخش صدا', phrases: 'جملات', prep: 'آماده‌سازی', history: 'تاریخچه', settings: 'تنظیمات',
+      stop: 'توقف', punct: 'علائم:', placeholder: 'روی کلمات زیر بزنید یا اینجا تایپ کنید...',
+      all: 'همه', natural: 'طبیعی', quiet: 'آرام', warm: 'صمیمی',
+      addStarter: 'افزودن جملات پایه', clearAll: 'پاک کردن', glossary: 'راهنمای ساده',
+      phrasesHint: 'برای پخش بزنید. برای ضبط صدای واقعی خود روی 🎙️ بزنید.',
+      ctx: { everyday:'روزمره', faith:'ایمان', home:'خانه', medical:'پزشکی', food:'غذا و نوشیدنی', shopping:'خرید', urgent:'اورژانسی', feelings:'احساسات', work:'کار' }
+    }
+  };
+
+  const PACKS = {
+    en: {
+      starters: ['I','Can','Yes','No','Thank','Please','Sorry','Excuse','Wait','Could','Hello','My','We','Where','What','Hold','Do','This'],
+      ctx: {
+        everyday: ['I','My','Can','Yes','Thank','No','Please','Sorry','Excuse','Could','Wait','Hello','Where','What','That','Hold','Have','Need'],
+        faith: ['Praise','God','Thank','Pray','Amen','Lord','Bless','Bible','Church',"Let's",'Jesus','Faith','Grace','Peace','Love','Trust','Read','Go'],
+        home: ['I','Can','Water','Tea','Coffee','Dinner','Help','Please','Thanks','Tired','Phone','Door','Light','Home','Family','Rest','Warm','Bathroom'],
+        medical: ['Doctor','Pain','Throat','Voice','Medicine','Prescription','Appointment','Pharmacy','Allergy','Hospital','Rest','Better','Cough','Need','Help','Water'],
+        food: ['Water','Warm','Tea','Honey','Coffee','Menu','Check','Please','Thank','No','Yes','Without','Extra','Hot','Soup','Bread','Ice','Bill'],
+        shopping: ['Where','How','Price','Card','Cash','Receipt','Bag','Size','Help','Looking','Thank','Need','Excuse','Please','Return','Pay'],
+        urgent: ['Help','Emergency','Call','Doctor','Ambulance','Pain','Allergy','Stop','Now','Please','Breathe','Need','Family','Hospital'],
+        feelings: ['Happy','Thankful','Tired','Better','Pain','Calm','Worried','Good','Okay','Love','Peace','Frustrated','Grateful','Fine'],
+        work: ['Work','Meeting','Email','Message','Ready','Today','Tomorrow','Call','Time','Thank','Please','Help','Check','Done']
+      },
+      bigrams: {
+        i: ['have','need','want','would','can','am','will',"don't",'lost','feel'],
+        have: ['lost','a','to','an','some','pain'],
+        lost: ['my'],
+        my: ['voice','throat','phone','family','appointment','name'],
+        would: ['like','you'],
+        thank: ['you','God'],
+        praise: ['God','the'],
+        god: ['bless','is'],
+        "let's": ['pray','go','read','have'],
+        pray: ['for','about','with'],
+        read: ['your','the'],
+        go: ['to','home'],
+        warm: ['water','tea'],
+        hot: ['tea','water','coffee'],
+        can: ['you','I'],
+        could: ['you','I'],
+        please: ['help','repeat','wait','give']
+      },
+      phrases: [
+        { text: "I have lost my voice, so I'm using this app to speak.", category: 'Essentials' },
+        { text: "Hold on a second, I'm typing my reply.", category: 'Essentials' },
+        { text: 'Yes', category: 'Essentials' },
+        { text: 'No', category: 'Essentials' },
+        { text: 'Thank you so much!', category: 'Essentials' },
+        { text: 'Could you please repeat that?', category: 'Essentials' },
+        { text: 'I would like...', category: 'Starters' },
+        { text: 'Could I please have...', category: 'Starters' },
+        { text: 'Can you help me with...', category: 'Starters' },
+        { text: 'I have lost my voice and have a sore throat.', category: 'Medical' },
+        { text: 'I am here for an appointment.', category: 'Medical' },
+        { text: 'Warm water, please.', category: 'Food & Drink' },
+        { text: 'Hot tea with honey, please.', category: 'Food & Drink' },
+        { text: 'Could I get the check, please?', category: 'Food & Drink' },
+        { text: 'Praise God!', category: 'Faith' },
+        { text: 'Thank God!', category: 'Faith' },
+        { text: 'Amen!', category: 'Faith' },
+        { text: 'God bless you!', category: 'Faith' },
+        { text: "Let's pray about that.", category: 'Faith' },
+        { text: 'I will pray for you.', category: 'Faith' },
+        { text: 'Read your Bible.', category: 'Faith' },
+        { text: 'Go to church.', category: 'Faith' }
+      ],
+      preview: 'Hi, this is how my voice sounds in MuteAid.'
+    },
+    nl: {
+      starters: ['Ik','Hallo','Dank','Kun','Mag','Alstublieft','Ja','Nee','Pardon','Waar','Wat','Sorry','Mijn','Wij','Prijs','Laten'],
+      ctx: {
+        everyday: ['Ik','Hallo','Dank','Alstublieft','Ja','Nee','Pardon','Sorry','stem','kwijt','momentje','typ','goed','oké','help','nu','vandaag','morgen'],
+        faith: ['Prijs','God','Dank','Amen','bidden','gebed','Bijbel','kerk','Heer','Jezus','zegen','zegene','geloof','genade','vrede','liefde','lezen','samen'],
+        home: ['thuis','water','koffie','thee','eten','moe','rust','toilet','telefoon','deur','licht','warm','familie','bellen','bericht'],
+        medical: ['dokter','pijn','keel','stem','medicijn','recept','afspraak','apotheek','ziekenhuis','allergie','rust','beter','help'],
+        food: ['water','warm','thee','honing','koffie','rekening','menukaart','eten','soep','alstublieft','lekker','betalen'],
+        shopping: ['prijs','hoeveel','kaart','contant','bon','tas','zoeken','maat','kassa','betalen','bedankt'],
+        urgent: ['Help','Noodgeval','bel','dokter','ambulance','pijn','allergie','nu','stop'],
+        feelings: ['blij','dankbaar','moe','beter','pijn','rustig','goed','oké','liefde'],
+        work: ['werk','vergadering','bericht','klaar','vandaag','morgen','bellen','tijd']
+      },
+      bigrams: {
+        ik: ['ben','heb','wil','kan','ga','bid'],
+        ben: ['mijn','moe','hier','blij','dankbaar'],
+        mijn: ['stem','keel','familie','afspraak'],
+        stem: ['kwijt'],
+        prijs: ['God'],
+        dank: ['je','u','God'],
+        god: ['zegene','is'],
+        laten: ['we'],
+        we: ['ervoor','samen','bidden'],
+        lees: ['je','de'],
+        warm: ['water'],
+        hete: ['thee','koffie']
+      },
+      phrases: [
+        { text: 'Ik ben mijn stem kwijt, dus ik gebruik deze app om te spreken.', category: 'Essentials' },
+        { text: 'Momentje, ik typ mijn antwoord.', category: 'Essentials' },
+        { text: 'Ja', category: 'Essentials' },
+        { text: 'Nee', category: 'Essentials' },
+        { text: 'Heel erg bedankt!', category: 'Essentials' },
+        { text: 'Pardon, kunt u dat herhalen?', category: 'Essentials' },
+        { text: 'Ik wil graag...', category: 'Starters' },
+        { text: 'Mag ik alstublieft...', category: 'Starters' },
+        { text: 'Ik heb keelpijn en ben mijn stem kwijt.', category: 'Medical' },
+        { text: 'Warm water, alstublieft.', category: 'Food & Drink' },
+        { text: 'Hete thee met honing, alstublieft.', category: 'Food & Drink' },
+        { text: 'Mag ik de rekening, alstublieft?', category: 'Food & Drink' },
+        { text: 'Prijs God!', category: 'Faith' },
+        { text: 'Dank God!', category: 'Faith' },
+        { text: 'Amen!', category: 'Faith' },
+        { text: 'God zegene je!', category: 'Faith' },
+        { text: 'Laten we ervoor bidden.', category: 'Faith' },
+        { text: 'Lees je Bijbel.', category: 'Faith' },
+        { text: 'Ga naar de kerk.', category: 'Faith' }
+      ],
+      preview: 'Hallo, zo klinkt mijn stem in MuteAid.'
+    },
+    fr: {
+      starters: ['Je','Bonjour','Merci','Pouvez-vous',"S'il vous plaît",'Oui','Non','Excusez-moi','Où','Pardon','Nous',"J'ai"],
+      ctx: {
+        everyday: ['Je','Bonjour','Merci','Oui','Non','voix','perdu','instant','écris','aide','eau','bien','maintenant',"aujourd'hui"],
+        faith: ['Dieu','Louez','Merci','Amen','prier','Bible','église','Seigneur','bénisse','paix','amour','foi'],
+        medical: ['médecin','douleur','gorge','voix','médicament','rendez-vous','pharmacie','hôpital','allergie','repos'],
+        food: ['eau','chaude','thé','miel','café','addition','menu',"s'il vous plaît"]
+      },
+      bigrams: { je: ['suis','veux','voudrais','peux'], "j'ai": ['perdu','besoin','mal'], merci: ['beaucoup'] },
+      phrases: [
+        { text: "J'ai perdu ma voix, j'utilise cette application pour parler.", category: 'Essentials' },
+        { text: "Un instant, j'écris ma réponse.", category: 'Essentials' },
+        { text: 'Merci beaucoup !', category: 'Essentials' },
+        { text: 'Je voudrais...', category: 'Starters' },
+        { text: "De l'eau chaude, s'il vous plaît.", category: 'Food & Drink' },
+        { text: 'Que Dieu vous bénisse !', category: 'Faith' },
+        { text: 'Prions ensemble.', category: 'Faith' }
+      ],
+      preview: 'Bonjour, voici ma voix dans MuteAid.'
+    },
+    pt: {
+      starters: ['Eu','Olá','Obrigado','Por favor','Pode','Sim','Não','Desculpa','Onde','Com licença','Nós','Quero'],
+      ctx: {
+        everyday: ['Eu','Olá','Obrigado','Sim','Não','voz','perdi','momento','digitando','ajuda','água','bem','agora','hoje'],
+        faith: ['Deus','Louvado','Amém','orar','Bíblia','igreja','Senhor','abençoe','paz','amor'],
+        medical: ['médico','dor','garganta','voz','remédio','consulta','farmácia','hospital','descanso'],
+        food: ['água','morna','chá','mel','café','conta','por favor']
+      },
+      bigrams: { eu: ['perdi','preciso','quero','posso'], por: ['favor'], deus: ['abençoe'] },
+      phrases: [
+        { text: 'Perdi minha voz, estou usando este aplicativo para falar.', category: 'Essentials' },
+        { text: 'Um momento, estou digitando.', category: 'Essentials' },
+        { text: 'Muito obrigado!', category: 'Essentials' },
+        { text: 'Eu gostaria de...', category: 'Starters' },
+        { text: 'Água morna, por favor.', category: 'Food & Drink' },
+        { text: 'Deus te abençoe!', category: 'Faith' }
+      ],
+      preview: 'Olá, esta é a minha voz no MuteAid.'
+    },
+    it: {
+      starters: ['Io','Ciao','Grazie','Per favore','Posso','Sì','No','Scusa','Dove','Mi scusi','Noi','Vorrei'],
+      ctx: {
+        everyday: ['Io','Ciao','Grazie','Sì','No','voce','perso','attimo','scrivendo','aiuto','acqua','bene','adesso'],
+        faith: ['Dio','Lode','Amen','pregare','Bibbia','chiesa','Signore','benedica','pace','amore'],
+        medical: ['medico','dolore','gola','voce','medicina','appuntamento','farmacia','ospedale','riposo'],
+        food: ['acqua','calda','tè','miele','caffè','conto','per favore']
+      },
+      bigrams: { ho: ['perso','bisogno','mal'], per: ['favore'] },
+      phrases: [
+        { text: 'Ho perso la voce, uso questa app per parlare.', category: 'Essentials' },
+        { text: 'Un attimo, sto scrivendo.', category: 'Essentials' },
+        { text: 'Grazie mille!', category: 'Essentials' },
+        { text: 'Vorrei...', category: 'Starters' },
+        { text: 'Acqua calda, per favore.', category: 'Food & Drink' },
+        { text: 'Dio ti benedica!', category: 'Faith' }
+      ],
+      preview: 'Ciao, questa è la mia voce in MuteAid.'
+    },
+    ru: {
+      starters: ['Я','Привет','Спасибо','Пожалуйста','Можно','Да','Нет','Извините','Где','Мне','Мы','Хочу'],
+      ctx: {
+        everyday: ['Я','Привет','Спасибо','Пожалуйста','Да','Нет','голос','потерял','помощь','вода','хорошо','сейчас'],
+        faith: ['Бог','Слава','Аминь','молиться','Библия','церковь','благослови','мир','любовь'],
+        medical: ['врач','боль','горло','голос','лекарство','приём','аптека','больница'],
+        food: ['вода','тёплая','чай','мёд','кофе','счёт','пожалуйста']
+      },
+      bigrams: { 'я': ['потерял','хочу','могу'], 'мне': ['нужно'], 'спасибо': ['большое'] },
+      phrases: [
+        { text: 'Я потерял голос и использую это приложение, чтобы говорить.', category: 'Essentials' },
+        { text: 'Подождите секунду, я печатаю ответ.', category: 'Essentials' },
+        { text: 'Спасибо большое!', category: 'Essentials' },
+        { text: 'Мне нужно...', category: 'Starters' },
+        { text: 'Тёплой воды, пожалуйста.', category: 'Food & Drink' },
+        { text: 'Благослови вас Бог!', category: 'Faith' }
+      ],
+      preview: 'Здравствуйте, так звучит мой голос в MuteAid.'
+    },
+    hy: {
+      starters: ['Ես','Բարև','Շնորհակալություն','Խնդրում եմ','Այո','Ոչ','Կներեք','Որտե՞ղ','Մենք'],
+      ctx: {
+        everyday: ['Ես','Բարև','Շնորհակալություն','Այո','Ոչ','ձայն','սպասեք','օգնություն','ջուր','լավ','հիմա'],
+        faith: ['Աստված','Փառք','Ամեն','աղոթել','Աստվածաշունչ','եկեղեցի','օրհնի','խաղաղություն'],
+        medical: ['բժիշկ','ցավ','կոկորդ','ձայն','դեղ','հանդիպում','հիվանդանոց'],
+        food: ['ջուր','տաք','թեյ','մեղր','սուրճ','հաշիվ','խնդրում եմ']
+      },
+      bigrams: {},
+      phrases: [
+        { text: 'Ես կորցրել եմ ձայնս և օգտագործում եմ այս հավելվածը խոսելու համար։', category: 'Essentials' },
+        { text: 'Մի րոպե, ես գրում եմ պատասխանը։', category: 'Essentials' },
+        { text: 'Շատ շնորհակալություն։', category: 'Essentials' },
+        { text: 'Տաք ջուր, խնդրում եմ։', category: 'Food & Drink' },
+        { text: 'Աստված օրհնի ձեզ։', category: 'Faith' }
+      ],
+      preview: 'Բարև, այսպես է հնչում իմ ձայնը MuteAid-ում։'
+    },
+    am: {
+      starters: ['እኔ','ሰላም','አመሰግናለሁ','እባክዎ','አዎ','አይ','ይቅርታ','የት','ምን','እፈልጋለሁ'],
+      ctx: {
+        everyday: ['እኔ','ሰላም','አመሰግናለሁ','እባክዎ','አዎ','አይ','ድምፅ','ቆዩ','እርዳታ','ውሃ','ጥሩ','አሁን'],
+        faith: ['እግዚአብሔር','ምስጋና','አሜን','ጸሎት','መጽሐፍ ቅዱስ','ቤተክርስቲያን','ይባርክ'],
+        medical: ['ዶክተር','ህመም','ጉሮሮ','ድምፅ','መድኃኒት','ቀጠሮ','ሆስፒታል'],
+        food: ['ውሃ','ሙቅ','ሻይ','ማር','ቡና','ሂሳብ','እባክዎ']
+      },
+      bigrams: {},
+      phrases: [
+        { text: 'ድምፄ ስለጠፋ ለመናገር ይህን መተግበሪያ እየተጠቀምኩ ነው።', category: 'Essentials' },
+        { text: 'ትንሽ ይቆዩ፣ መልሴን እየጻፍኩ ነው።', category: 'Essentials' },
+        { text: 'በጣም አመሰግናለሁ!', category: 'Essentials' },
+        { text: 'ሙቅ ውሃ እባክዎ።', category: 'Food & Drink' },
+        { text: 'እግዚአብሔር ይባርክህ!', category: 'Faith' }
+      ],
+      preview: 'ሰላም፣ ድምፄ በ MuteAid ውስጥ እንደዚህ ይሰማል።'
+    },
+    zh: {
+      starters: ['我','你好','谢谢','请','可以','是','不是','对不起','哪里','什么','我们','想要'],
+      ctx: {
+        everyday: ['我','你好','谢谢','请','是','不是','声音','等一下','帮助','水','好','现在','今天'],
+        faith: ['上帝','赞美','阿门','祷告','圣经','教会','祝福','平安','爱'],
+        medical: ['医生','痛','喉咙','声音','药','预约','医院','休息'],
+        food: ['水','温水','茶','蜂蜜','咖啡','买单','请']
+      },
+      bigrams: { '我': ['想要','需要','失声了'], '请': ['等一下','给我'] },
+      phrases: [
+        { text: '我失声了，正在用这个软件说话。', category: 'Essentials' },
+        { text: '请等一下，我正在打字。', category: 'Essentials' },
+        { text: '非常感谢！', category: 'Essentials' },
+        { text: '请给我一杯温水。', category: 'Food & Drink' },
+        { text: '愿上帝祝福你！', category: 'Faith' }
+      ],
+      preview: '你好，这是我在 MuteAid 中的语音。'
+    },
+    ja: {
+      starters: ['私','こんにちは','ありがとう','お願いします','はい','いいえ','すみません','どこ','少し','助けて'],
+      ctx: {
+        everyday: ['私','こんにちは','ありがとう','はい','いいえ','声','待って','助けて','水','大丈夫','今'],
+        faith: ['神様','賛美','アーメン','祈る','聖書','教会','祝福','平和'],
+        medical: ['医者','痛み','のど','声','薬','予約','病院','休み'],
+        food: ['水','温かい','お茶','はちみつ','コーヒー','お会計','お願いします']
+      },
+      bigrams: { 'ありがとう': ['ございます'] },
+      phrases: [
+        { text: '声が出ないので、このアプリで話しています。', category: 'Essentials' },
+        { text: '少し待ってください、入力しています。', category: 'Essentials' },
+        { text: 'ありがとうございます！', category: 'Essentials' },
+        { text: '温かいお水をください。', category: 'Food & Drink' },
+        { text: '神様の祝福がありますように。', category: 'Faith' }
+      ],
+      preview: 'こんにちは、MuteAidでの私の声です。'
+    },
+    tr: {
+      starters: ['Ben','Merhaba','Teşekkürler','Lütfen','Evet','Hayır','Affedersiniz','Nerede','Ne','Özür dilerim'],
+      ctx: {
+        everyday: ['Ben','Merhaba','Teşekkürler','Lütfen','Evet','Hayır','ses','bekle','yardım','su','iyi','şimdi'],
+        faith: ['Tanrı','Şükür','Amin','dua','İncil','kilise','kutsasın','barış','sevgi'],
+        medical: ['doktor','ağrı','boğaz','ses','ilaç','randevu','hastane','dinlenmek'],
+        food: ['su','ılık','çay','bal','kahve','hesap','lütfen']
+      },
+      bigrams: { ben: ['sesimi','istiyorum'], çok: ['teşekkürler'] },
+      phrases: [
+        { text: 'Sesimi kaybettim, konuşmak için bu uygulamayı kullanıyorum.', category: 'Essentials' },
+        { text: 'Bir saniye, cevabımı yazıyorum.', category: 'Essentials' },
+        { text: 'Çok teşekkür ederim!', category: 'Essentials' },
+        { text: 'Ilık su alabilir miyim, lütfen?', category: 'Food & Drink' },
+        { text: 'Tanrı sizi kutsasın!', category: 'Faith' }
+      ],
+      preview: 'Merhaba, MuteAid uygulamasında sesim böyle duyuluyor.'
+    },
+    fa: {
+      starters: ['من','سلام','ممنون','لطفاً','بله','نه','ببخشید','کجا','چه','ما','می‌خواهم','کمک'],
+      ctx: {
+        everyday: ['من','سلام','ممنون','لطفاً','بله','نه','صدا','صبر','کمک','آب','خوب','الان','امروز'],
+        faith: ['خدا','شکر','آمین','دعا','کتاب مقدس','کلیسا','برکت','آرامش','عشق'],
+        medical: ['دکتر','درد','گلو','صدا','دارو','نوبت','بیمارستان','استراحت'],
+        food: ['آب','گرم','چای','عسل','قهوه','صورتحساب','لطفاً']
+      },
+      bigrams: { 'من': ['صدایم','می‌خواهم','نیاز'], 'خیلی': ['ممنون','خوب'] },
+      phrases: [
+        { text: 'صدایم گرفته است و برای صحبت از این برنامه استفاده می‌کنم.', category: 'Essentials' },
+        { text: 'یک لحظه صبر کنید، دارم تایپ می‌کنم.', category: 'Essentials' },
+        { text: 'خیلی ممنون!', category: 'Essentials' },
+        { text: 'لطفاً آب گرم بدهید.', category: 'Food & Drink' },
+        { text: 'خدا به شما برکت بدهد!', category: 'Faith' }
+      ],
+      preview: 'سلام، صدای من در برنامه میوت‌اید اینگونه است.'
+    }
+  };
+
+  const TRANSLIT_DICTS = {
+    zh: { wo:'我', ni:'你', nihao:'你好', xiexie:'谢谢', qing:'请', shi:'是', bushi:'不是', duibuqi:'对不起', bangzhu:'帮助', shui:'水', cha:'茶', kafei:'咖啡', yisheng:'医生', yao:'药', tong:'痛', houlong:'喉咙', shengyin:'声音', dengyixia:'等一下', shangdi:'上帝', daogao:'祷告', amen:'阿门' },
+    ja: { konnichiwa:'こんにちは', arigatou:'ありがとう', onegaishimasu:'お願いします', hai:'はい', iie:'いいえ', sumimasen:'すみません', watashi:'私', koe:'声', mizu:'水', ocha:'お茶', isha:'医者', itai:'痛い', tasukete:'助けて', matte:'待って', kami:'神様' },
+    ru: { privet:'привет', spasibo:'спасибо', pozhaluysta:'пожалуйста', da:'да', net:'нет', izvinite:'извините', ya:'я', golos:'голос', voda:'вода', chay:'чай', vrach:'врач', bol:'боль', pomoshch:'помощь', bog:'Бог', amin:'Аминь' },
+    hy: { barev:'բարև', shnorhakalutyun:'շնորհակալություն', ayo:'այո', voch:'ոչ', knereq:'կներեք', khndrum:'խնդրում եմ', yes:'ես', dzayn:'ձայն', jur:'ջուր', tey:'թեյ', bzhishk:'բժիշկ', astvats:'Աստված', amen:'Ամեն' },
+    am: { selam:'ሰላም', ameseginalehu:'አመሰግናለሁ', ebakwo:'እባክዎ', awo:'አዎ', ay:'አይ', yikirta:'ይቅርታ', ene:'እኔ', dimts:'ድምፅ', wuha:'ውሃ', shay:'ሻይ', dokter:'ዶክተር', egziabher:'እግዚአብሔር', amen:'አሜን' },
+    fa: { salam:'سلام', mamnoon:'ممنون', merci:'مرسی', lotfan:'لطفاً', bale:'بله', na:'نه', bebakhshid:'ببخشید', man:'من', seda:'صدا', ab:'آب', chay:'چای', asal:'عسل', doktor:'دکتر', dard:'درد', komak:'کمک', khoda:'خدا', amin:'آمین', doa:'دعا' }
+  };
+
+  function suggestTransliteration(token, langCode) {
+    const dict = TRANSLIT_DICTS[langCode];
+    if (!dict) return [];
+    const k = (token || '').trim().toLowerCase();
+    if (!k || !/[a-z]/.test(k)) return [];
+    return Object.entries(dict)
+      .filter(([lat]) => lat.startsWith(k))
+      .sort((a, b) => a[0].length - b[0].length)
+      .slice(0, 7)
+      .map(([hint, native]) => ({ hint, native }));
+  }
+
+  const GLOSSARY = [
+    { cat: 'Core App Concepts', term: 'AAC (Augmentative and Alternative Communication)', def: 'Any tool, app, or method that helps a person communicate when they have temporarily or permanently lost their voice or have difficulty speaking.' },
+    { cat: 'Core App Concepts', term: 'Offline Speech & Natural Voices', def: 'Turns typed or tapped words into natural, human-sounding speech directly on your iPhone, iPad, or Android device — no subscriptions, no accounts, and works offline.' },
+    { cat: 'Core App Concepts', term: 'Smart Word Prediction', def: 'Guesses the next word you are likely to want (adapting privately to your phrasing on-device), saving you from typing every letter.' },
+    { cat: 'Core App Concepts', term: 'Full-Screen Flip (Show Large)', def: 'Blows up your message into giant high-contrast letters and flips it 180° so you can show someone across a table or counter.' },
+    { cat: 'Core App Concepts', term: 'Write / Draw Pad', def: 'A built-in digital notepad for quick sketches or handwritten notes with your finger or Apple Pencil.' },
+    { cat: 'Core App Concepts', term: 'Attention Chime & Visual Alert', def: 'A gentle synthesized bell/chime (with visual flash) to politely get someone’s attention before you speak.' },
+    { cat: 'Core App Concepts', term: 'Contextual Tabs', def: 'Organized tabs (Everyday, Faith, Home, Medical, Food & Drink, Shopping, Urgent, Feelings, Work) keeping your most useful words ready by situation.' },
+    { cat: 'Learning & Prep Features', term: 'Phrase Harvesting (100% On-Device)', def: 'Import your own exported WhatsApp chats (.txt), emails (.eml/.mbox), or .csv files locally to extract the recurring phrases you naturally use most often.' },
+    { cat: 'Learning & Prep Features', term: 'Message Banking (Real Voice Clips)', def: 'Record short clips of your actual voice onto favorite saved phrases (like "I love you" or "God bless you!") while you still have your voice — tapping plays your own real voice offline.' },
+    { cat: 'Multilingual & Accessibility', term: 'Bilingual Bridge Mode & Dual-Label Tiles', def: 'Shows your native home-language label right underneath each spoken-language word tile so non-native speakers can tap confidently and speak aloud fluently.' },
+    { cat: 'Multilingual & Accessibility', term: 'RTL Support & Phonetic Transliteration', def: 'Full right-to-left layout for Persian (Farsi) plus a live phonetic transliteration bar so you can type non-Latin scripts on a standard Latin keyboard.' }
+  ];
+
+  return { LANGUAGES, CONTEXTS, WORD_ICONS, UI_STRINGS, PACKS, GLOSSARY, translateWord, findBridgeMatches, suggestTransliteration };
+})();
