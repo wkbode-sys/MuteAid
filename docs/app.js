@@ -76,8 +76,14 @@
     }
   };
 
+  const DEFAULT_PRONUNCIATIONS = [
+    { id: 'pron_muteaid', written: 'MuteAid', spoken: 'Mute, Aid', slow: true, speedFactor: 0.78 },
+    { id: 'pron_mute_aid', written: 'Mute aid', spoken: 'Mute, Aid', slow: true, speedFactor: 0.78 }
+  ];
+
   // App State
   const initialLang = detectDeviceLang();
+  const savedSettings = loadJson(STORAGE_KEYS.settings, {});
   const state = {
     tab: 'speak',
     inputText: '',
@@ -113,8 +119,9 @@
       tapSpeaks: true,
       attentionSound: 'chime',
       attentionFlash: true,
-      voiceByLang: {}
-    }, loadJson(STORAGE_KEYS.settings, {})),
+      voiceByLang: {},
+      pronunciations: DEFAULT_PRONUNCIATIONS
+    }, savedSettings),
     phrases: loadJson(STORAGE_KEYS.phrases, null),
     history: loadJson(STORAGE_KEYS.history, []),
     model: Object.assign({ freq: {}, bigrams: {}, custom: [] }, loadJson(STORAGE_KEYS.model, {})),
@@ -189,12 +196,92 @@
     return score;
   }
 
-  function prepareForSpeech(text) {
-    // Separate "MuteAid" / "Mute aid" with a slight pause so TTS articulates a crisp "t" and final "d"
-    let s = (text || '').trim().replace(/\bmute\s*[-]?\s*aid\b/gi, 'Mute, Aid');
-    // Ensure a clean phrase-final boundary so Safari/macOS doesn't clip the final consonant
-    if (s && !/[.?!,;:؟。？！։።]$/.test(s)) s += '.';
-    return s;
+  function escapeRegex(s) {
+    return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function ensureBoundaryPunct(s) {
+    const t = (s || '').trim();
+    if (!t) return '';
+    return /[.?!,;:؟。？！։።]$/.test(t) ? t : t + '.';
+  }
+
+  function isWordChar(ch) {
+    return !!ch && /[\p{L}\p{N}]/u.test(ch);
+  }
+
+  function replaceWholeWord(text, target, replacement) {
+    const re = new RegExp(escapeRegex(target), 'gi');
+    return text.replace(re, (m, offset, full) => {
+      const prev = offset > 0 ? full[offset - 1] : '';
+      const next = offset + m.length < full.length ? full[offset + m.length] : '';
+      return (!isWordChar(prev) && !isWordChar(next)) ? replacement : m;
+    });
+  }
+
+  // Splits text into speech segments applying invisible pronunciation & slower-emphasis rules
+  // without ever altering the visible spelling on screen.
+  function buildSpeechSegments(text) {
+    const rules = (state.settings.pronunciations || [])
+      .filter(r => r && r.written && r.written.trim())
+      .slice()
+      .sort((a, b) => b.written.trim().length - a.written.trim().length);
+
+    if (!rules.length) {
+      return [{ text: ensureBoundaryPunct(text), rateFactor: 1.0, pauseBeforeMs: 0 }];
+    }
+
+    // Apply normal-speed text-only rules first, then split around slow/emphasized rules
+    let working = String(text || '').trim();
+    const slowRules = [];
+    rules.forEach(r => {
+      const spoken = (r.spoken && r.spoken.trim()) ? r.spoken.trim() : r.written.trim();
+      if (r.slow) {
+        slowRules.push({ written: r.written.trim(), spoken, speedFactor: r.speedFactor || 0.78 });
+      } else {
+        working = replaceWholeWord(working, r.written.trim(), spoken);
+      }
+    });
+
+    if (!slowRules.length) {
+      return [{ text: ensureBoundaryPunct(working), rateFactor: 1.0, pauseBeforeMs: 0 }];
+    }
+
+    const pattern = slowRules.map(r => escapeRegex(r.written)).join('|');
+    const splitRe = new RegExp(`(${pattern})`, 'gi');
+    const segments = [];
+    let lastIdx = 0;
+    let match;
+
+    while ((match = splitRe.exec(working)) !== null) {
+      const prev = match.index > 0 ? working[match.index - 1] : '';
+      const next = match.index + match[0].length < working.length ? working[match.index + match[0].length] : '';
+      if (isWordChar(prev) || isWordChar(next)) continue;
+
+      const before = working.slice(lastIdx, match.index).trim();
+      if (before && /[\p{L}\p{N}]/u.test(before)) {
+        segments.push({ text: before, rateFactor: 1.0, pauseBeforeMs: 0 });
+      }
+      const matchedLower = match[1].toLowerCase();
+      const rule = slowRules.find(r => r.written.toLowerCase() === matchedLower) || slowRules[0];
+      // Split comma/pipe-separated pieces so each word finishes its final consonant (e.g., "t" in Mute, "d" in Aid)
+      const parts = rule.spoken.split(/[,|]+/).map(p => p.trim()).filter(Boolean);
+      parts.forEach((part, idx) => {
+        segments.push({
+          text: ensureBoundaryPunct(part),
+          rateFactor: rule.speedFactor,
+          pauseBeforeMs: idx === 0 ? (segments.length ? 55 : 0) : 45
+        });
+      });
+      lastIdx = match.index + match[0].length;
+    }
+
+    const tail = working.slice(lastIdx).trim();
+    if (tail && /[\p{L}\p{N}]/u.test(tail)) {
+      segments.push({ text: ensureBoundaryPunct(tail), rateFactor: 1.0, pauseBeforeMs: 45 });
+    }
+
+    return segments.length ? segments : [{ text: ensureBoundaryPunct(working), rateFactor: 1.0, pauseBeforeMs: 0 }];
   }
 
   function pickVoiceForLang(langCode) {
@@ -210,7 +297,12 @@
     return matching[0];
   }
 
+  let speechRunId = 0;
+  let speechStepTimer = null;
+
   function stopSpeaking() {
+    speechRunId++;
+    if (speechStepTimer) { clearTimeout(speechStepTimer); speechStepTimer = null; }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (state.activeAudio) {
       try { state.activeAudio.pause(); state.activeAudio.currentTime = 0; } catch {}
@@ -250,26 +342,48 @@
     }
 
     stopSpeaking();
-    const spokenText = prepareForSpeech(cleaned);
-    const utter = new SpeechSynthesisUtterance(spokenText);
+    const runId = ++speechRunId;
+    const segments = buildSpeechSegments(cleaned);
     const langObj = getLang(state.settings.spokenLang);
-    utter.lang = langObj.bcp47;
     const voice = pickVoiceForLang(state.settings.spokenLang);
-    if (voice) utter.voice = voice;
 
     let rateMult = 1.0, pitchMult = 1.0, vol = 1.0;
     if (state.settings.voiceStyle === 'quiet') { rateMult = 0.88; pitchMult = 0.9; vol = 0.55; }
     if (state.settings.voiceStyle === 'warm') { rateMult = 1.05; pitchMult = 1.08; vol = 1.0; }
 
-    utter.rate = Math.min(2.0, Math.max(0.5, state.settings.speechRate * rateMult));
-    utter.pitch = Math.min(1.8, Math.max(0.5, state.settings.pitch * pitchMult));
-    utter.volume = vol;
+    state.isSpeaking = true;
+    updateSpeakButton();
 
-    utter.onstart = () => { state.isSpeaking = true; updateSpeakButton(); };
-    utter.onend = () => { state.isSpeaking = false; updateSpeakButton(); };
-    utter.onerror = () => { state.isSpeaking = false; updateSpeakButton(); };
+    const speakSegment = (idx) => {
+      if (runId !== speechRunId) return;
+      if (idx >= segments.length) {
+        state.isSpeaking = false;
+        updateSpeakButton();
+        return;
+      }
+      const seg = segments[idx];
+      const fire = () => {
+        if (runId !== speechRunId) return;
+        const utter = new SpeechSynthesisUtterance(seg.text);
+        utter.lang = langObj.bcp47;
+        if (voice) utter.voice = voice;
+        utter.rate = Math.min(2.0, Math.max(0.45, state.settings.speechRate * rateMult * seg.rateFactor));
+        utter.pitch = Math.min(1.8, Math.max(0.5, state.settings.pitch * pitchMult));
+        utter.volume = vol;
+        utter.onend = () => { if (runId === speechRunId) speakSegment(idx + 1); };
+        utter.onerror = () => {
+          if (runId === speechRunId) { state.isSpeaking = false; updateSpeakButton(); }
+        };
+        window.speechSynthesis.speak(utter);
+      };
+      if (seg.pauseBeforeMs > 0) {
+        speechStepTimer = setTimeout(fire, seg.pauseBeforeMs);
+      } else {
+        fire();
+      }
+    };
 
-    window.speechSynthesis.speak(utter);
+    speakSegment(0);
     if (record) recordUtterance(cleaned);
   }
 
@@ -1164,6 +1278,36 @@
         <button class="chip ${state.settings.speakMode === 'punct' ? 'active' : ''}" data-smode="punct">On . ? !</button>
       </div>
 
+      <div class="section-heading">Pronunciation & Emphasis (Invisible on Screen)</div>
+      <div class="setting-sub">Teach MuteAid to enunciate specific words or names slower and more clearly without changing how they are spelled on screen. Use a comma (e.g. "Mute, Aid") to separate blended words cleanly.</div>
+      <div class="list-stack">
+        ${(state.settings.pronunciations || []).map(p => `
+          <div class="phrase-card" style="padding:8px 10px;">
+            <div class="phrase-body">
+              <div class="phrase-text">${escapeHtml(p.written)} <span class="setting-sub">→ ${escapeHtml(p.spoken || p.written)}</span></div>
+              <div class="badge-row">
+                ${p.slow ? `<span class="badge bank">Slower & Emphasized (${Math.round((p.speedFactor || 0.78) * 100)}%)</span>` : '<span class="badge">Normal Speed</span>'}
+              </div>
+            </div>
+            <button class="icon-btn" data-ptest="${p.id}" title="Test pronunciation">🔊</button>
+            <button class="icon-btn" data-pdel="${p.id}" title="Remove rule">🗑️</button>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card" style="padding:10px;gap:8px;">
+        <input id="pRuleWritten" type="text" placeholder="Word as shown on screen (e.g. MuteAid)" />
+        <input id="pRuleSpoken" type="text" placeholder="How to say it (optional, e.g. Mute, Aid)" />
+        <label class="setting-row">
+          <span class="setting-sub">Speak slower & clearly (emphasize)</span>
+          <input id="pRuleSlow" type="checkbox" checked />
+        </label>
+        <div>
+          <div class="setting-sub">Emphasis speed: <strong id="pRuleSpeedVal">78%</strong></div>
+          <input id="pRuleSpeed" type="range" min="0.55" max="0.95" step="0.05" value="0.78" />
+        </div>
+        <button id="pRuleAdd" class="btn-outline">＋ Save Pronunciation Rule</button>
+      </div>
+
       <div class="section-heading">Display & Accessibility</div>
       <div class="h-strip">
         <button class="chip ${state.settings.theme === 'dark' ? 'active' : ''}" data-theme="dark">Dark</button>
@@ -1210,6 +1354,34 @@
         persistSettings();
       };
       sheet.querySelectorAll('[data-smode]').forEach(b => b.onclick = () => { state.settings.speakMode = b.dataset.smode; persistSettings(); openSettingsModal(); });
+      sheet.querySelectorAll('[data-ptest]').forEach(b => b.onclick = () => {
+        const r = (state.settings.pronunciations || []).find(x => x.id === b.dataset.ptest);
+        if (r) speakText(r.written, false);
+      });
+      sheet.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => {
+        state.settings.pronunciations = (state.settings.pronunciations || []).filter(x => x.id !== b.dataset.pdel);
+        persistSettings();
+        openSettingsModal();
+      });
+      const speedSlider = sheet.querySelector('#pRuleSpeed');
+      if (speedSlider) speedSlider.oninput = (e) => {
+        sheet.querySelector('#pRuleSpeedVal').textContent = Math.round(parseFloat(e.target.value) * 100) + '%';
+      };
+      const addRuleBtn = sheet.querySelector('#pRuleAdd');
+      if (addRuleBtn) addRuleBtn.onclick = () => {
+        const written = sheet.querySelector('#pRuleWritten').value.trim();
+        const spoken = sheet.querySelector('#pRuleSpoken').value.trim() || written;
+        const slow = sheet.querySelector('#pRuleSlow').checked;
+        const speedFactor = parseFloat(sheet.querySelector('#pRuleSpeed').value) || 0.78;
+        if (!written) { showToast('Enter the word as written first.'); return; }
+        const list = (state.settings.pronunciations || []).filter(x => x.written.toLowerCase() !== written.toLowerCase());
+        list.push({ id: uid(), written, spoken, slow, speedFactor });
+        state.settings.pronunciations = list;
+        persistSettings();
+        showToast(`Saved pronunciation for "${written}"`);
+        speakText(written, false);
+        openSettingsModal();
+      };
       sheet.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { state.settings.theme = b.dataset.theme; persistSettings(); applyThemeAndDirection(); openSettingsModal(); });
       sheet.querySelector('#sLarge').onchange = (e) => { state.settings.largePrint = e.target.checked; persistSettings(); render(); };
       sheet.querySelector('#sDiv').onchange = (e) => { state.settings.wordDividers = e.target.checked; persistSettings(); render(); };
