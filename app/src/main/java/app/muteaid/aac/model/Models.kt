@@ -171,6 +171,14 @@ data class HarvestedPhrase(
     val selected: Boolean = true
 )
 
+data class PronunciationRule(
+    val id: String = UUID.randomUUID().toString(),
+    val written: String,
+    val spoken: String,
+    val slowEmphasis: Boolean = true,
+    val speedFactor: Float = 0.78f
+)
+
 data class AppSettings(
     val selectedVoiceName: String? = null,
     val speechRate: Float = 1.0f,
@@ -197,5 +205,25 @@ data class AppSettings(
     val messageBankingInListeningMode: Boolean = false,
     val activeProfileId: String = "profile_en_default",
     val voiceByLanguage: Map<String, String> = emptyMap(),
-    val neuralPackByLanguage: Map<String, String> = emptyMap()
-)
+    val neuralPackByLanguage: Map<String, String> = emptyMap(),
+    val pronunciationRules: List<PronunciationRule> = defaultPronunciationRules()
+) {
+    companion object {
+        fun defaultPronunciationRules(): List<PronunciationRule> = listOf(
+            PronunciationRule(
+                id = "pron_muteaid",
+                written = "MuteAid",
+                spoken = "Mute, Aid",
+                slowEmphasis = true,
+                speedFactor = 0.78f
+            ),
+            PronunciationRule(
+                id = "pron_mute_aid",
+                written = "Mute aid",
+                spoken = "Mute, Aid",
+                slowEmphasis = true,
+                speedFactor = 0.78f
+            )
+        )
+    }
+}

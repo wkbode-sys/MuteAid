@@ -66,6 +66,7 @@ import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.AttentionSound
 import app.muteaid.aac.model.CommunicationProfile
+import app.muteaid.aac.model.PronunciationRule
 import app.muteaid.aac.model.SpeakMode
 import app.muteaid.aac.model.ThemeMode
 import app.muteaid.aac.model.TtsEngineMode
@@ -97,6 +98,9 @@ fun SettingsScreen(
     onPreviewVoice: () -> Unit,
     onRefreshVoices: () -> Unit,
     onOpenVoiceInstaller: (android.content.Context) -> Unit,
+    onSavePronunciationRule: (String, String, Boolean, Float) -> Unit,
+    onDeletePronunciationRule: (String) -> Unit,
+    onTestPronunciationRule: (PronunciationRule) -> Unit,
     onTestAttention: () -> Unit,
     onAddCustomWord: (String) -> Unit,
     onRemoveCustomWord: (String) -> Unit,
@@ -106,6 +110,10 @@ fun SettingsScreen(
     var showVoicePicker by remember { mutableStateOf(false) }
     var showAddProfileDialog by remember { mutableStateOf(false) }
     var newCustomWord by remember { mutableStateOf("") }
+    var newPronWritten by remember { mutableStateOf("") }
+    var newPronSpoken by remember { mutableStateOf("") }
+    var newPronSlow by remember { mutableStateOf(true) }
+    var newPronSpeed by remember { mutableStateOf(0.78f) }
     var confirmResetLearned by remember { mutableStateOf(false) }
 
     val selectedVoiceLabel = remember(settings.selectedVoiceName, availableVoices, settings.spokenLanguage) {
@@ -419,6 +427,97 @@ fun SettingsScreen(
                     checked = settings.autoClearAfterSpeak,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(autoClearAfterSpeak = v) } }
                 )
+            }
+
+            // 2b. Pronunciation & Slower Emphasis (Invisible on Screen)
+            SettingsSectionCard(title = "Pronunciation & Emphasis") {
+                Text(
+                    text = "Tell MuteAid how to pronounce specific words or names slower and more clearly without changing how they appear on screen. Use a comma (e.g. \"Mute, Aid\") to separate blended words cleanly.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                settings.pronunciationRules.forEach { rule ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${rule.written}  →  ${rule.spoken}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = if (rule.slowEmphasis) {
+                                    "Slower & emphasized (${(rule.speedFactor * 100).toInt()}% speed)"
+                                } else {
+                                    "Normal speed"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = { onTestPronunciationRule(rule) }) {
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Test pronunciation")
+                        }
+                        IconButton(onClick = { onDeletePronunciationRule(rule.id) }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete pronunciation rule")
+                        }
+                    }
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                OutlinedTextField(
+                    value = newPronWritten,
+                    onValueChange = { newPronWritten = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Word as shown on screen (e.g. MuteAid)") }
+                )
+                OutlinedTextField(
+                    value = newPronSpoken,
+                    onValueChange = { newPronSpoken = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("How to say it (optional, e.g. Mute, Aid)") }
+                )
+                SettingsToggleRow(
+                    title = "Speak slower & clearly (emphasize)",
+                    subtitle = "Slows down and enunciates this word without changing the rest of the sentence",
+                    checked = newPronSlow,
+                    onCheckedChange = { newPronSlow = it }
+                )
+                if (newPronSlow) {
+                    Text(
+                        text = "Emphasis speed: ${(newPronSpeed * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Slider(
+                        value = newPronSpeed,
+                        onValueChange = { newPronSpeed = it },
+                        valueRange = 0.55f..0.95f
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (newPronWritten.isNotBlank()) {
+                            onSavePronunciationRule(newPronWritten, newPronSpoken, newPronSlow, newPronSpeed)
+                            newPronWritten = ""
+                            newPronSpoken = ""
+                        }
+                    },
+                    enabled = newPronWritten.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Save Pronunciation Rule")
+                }
             }
 
             // 3. Attention Alert

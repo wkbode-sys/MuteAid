@@ -23,6 +23,7 @@ import app.muteaid.aac.model.NeuralPackCatalogItem
 import app.muteaid.aac.model.NeuralPackKind
 import app.muteaid.aac.model.PackDownloadProgress
 import app.muteaid.aac.model.PredictedWord
+import app.muteaid.aac.model.PronunciationRule
 import app.muteaid.aac.model.SavedPhrase
 import app.muteaid.aac.model.SpeakContext
 import app.muteaid.aac.model.SpeakMode
@@ -790,6 +791,38 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
         previewCurrentVoice()
     }
 
+    fun savePronunciationRule(written: String, spoken: String, slowEmphasis: Boolean, speedFactor: Float) {
+        val cleanWritten = written.trim()
+        if (cleanWritten.isEmpty()) return
+        val cleanSpoken = spoken.trim().ifEmpty { cleanWritten }
+        val clampedSpeed = speedFactor.coerceIn(0.50f, 1.0f)
+        updateSettings { current ->
+            val filtered = current.pronunciationRules.filterNot {
+                it.written.equals(cleanWritten, ignoreCase = true)
+            }
+            current.copy(
+                pronunciationRules = filtered + PronunciationRule(
+                    written = cleanWritten,
+                    spoken = cleanSpoken,
+                    slowEmphasis = slowEmphasis,
+                    speedFactor = clampedSpeed
+                )
+            )
+        }
+        _snackbarMessage.value = "Saved pronunciation rule for \"$cleanWritten\""
+        speechController.speak(cleanWritten, interrupt = true)
+    }
+
+    fun deletePronunciationRule(id: String) {
+        updateSettings { current ->
+            current.copy(pronunciationRules = current.pronunciationRules.filterNot { it.id == id })
+        }
+    }
+
+    fun testPronunciationRule(rule: PronunciationRule) {
+        speechController.speak(rule.written, interrupt = true)
+    }
+
     fun previewCurrentVoice() {
         val sentence = MultilingualData.getPack(_settings.value.spokenLanguage).previewSentence
         speechController.speak(sentence, interrupt = true)
@@ -813,7 +846,8 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
             language = s.spokenLanguage,
             engineMode = s.ttsEngineMode,
             neuralPack = activePack,
-            styleTag = s.voiceStyleTag
+            styleTag = s.voiceStyleTag,
+            pronunciationRules = s.pronunciationRules
         )
     }
 

@@ -8,6 +8,7 @@ import app.muteaid.aac.model.CommunicationProfile
 import app.muteaid.aac.model.HarvestSource
 import app.muteaid.aac.model.HarvestedPhrase
 import app.muteaid.aac.model.HistoryEntry
+import app.muteaid.aac.model.PronunciationRule
 import app.muteaid.aac.model.SavedPhrase
 import app.muteaid.aac.model.SpeakMode
 import app.muteaid.aac.model.ThemeMode
@@ -77,7 +78,8 @@ class StorageRepository(context: Context) {
             messageBankingInListeningMode = prefs.getBoolean(KEY_LISTENING_BANKING, false),
             activeProfileId = prefs.getString(KEY_ACTIVE_PROFILE_ID, "profile_en_default") ?: "profile_en_default",
             voiceByLanguage = parseStringMap(prefs.getString(KEY_VOICE_BY_LANG, null)),
-            neuralPackByLanguage = parseStringMap(prefs.getString(KEY_NEURAL_BY_LANG, null))
+            neuralPackByLanguage = parseStringMap(prefs.getString(KEY_NEURAL_BY_LANG, null)),
+            pronunciationRules = parsePronunciationRules(prefs.getString(KEY_PRONUNCIATION_RULES, null))
         )
     }
 
@@ -108,6 +110,7 @@ class StorageRepository(context: Context) {
             .putString(KEY_ACTIVE_PROFILE_ID, settings.activeProfileId)
             .putString(KEY_VOICE_BY_LANG, serializeStringMap(settings.voiceByLanguage))
             .putString(KEY_NEURAL_BY_LANG, serializeStringMap(settings.neuralPackByLanguage))
+            .putString(KEY_PRONUNCIATION_RULES, serializePronunciationRules(settings.pronunciationRules))
             .apply()
     }
 
@@ -283,6 +286,39 @@ class StorageRepository(context: Context) {
         prefs.edit().putString(KEY_PREDICTION_MODEL, json).apply()
     }
 
+    private fun parsePronunciationRules(raw: String?): List<PronunciationRule> {
+        if (raw == null) return AppSettings.defaultPronunciationRules()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                PronunciationRule(
+                    id = o.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                    written = o.optString("written"),
+                    spoken = o.optString("spoken"),
+                    slowEmphasis = o.optBoolean("slow", true),
+                    speedFactor = o.optDouble("speed", 0.78).toFloat().coerceIn(0.50f, 1.0f)
+                )
+            }.filter { it.written.isNotBlank() }
+        }.getOrDefault(AppSettings.defaultPronunciationRules())
+    }
+
+    private fun serializePronunciationRules(rules: List<PronunciationRule>): String {
+        val arr = JSONArray()
+        rules.forEach { r ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", r.id)
+                    put("written", r.written)
+                    put("spoken", r.spoken)
+                    put("slow", r.slowEmphasis)
+                    put("speed", r.speedFactor.toDouble())
+                }
+            )
+        }
+        return arr.toString()
+    }
+
     private fun parseStringMap(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {
@@ -326,6 +362,7 @@ class StorageRepository(context: Context) {
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_VOICE_BY_LANG = "voice_by_lang"
         private const val KEY_NEURAL_BY_LANG = "neural_by_lang"
+        private const val KEY_PRONUNCIATION_RULES = "pronunciation_rules"
         private const val KEY_PROFILES = "comm_profiles"
         private const val KEY_SAVED_PHRASES = "saved_phrases"
         private const val KEY_FAITH_PACK_ADDED = "faith_pack_v1_added"

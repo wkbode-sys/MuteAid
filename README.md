@@ -1,6 +1,6 @@
 # MuteAid — Your voice through your device. Be heard.
 
-**MuteAid v2.0.2** is a completely free, offline-capable, open-source Augmentative and Alternative Communication (AAC) & Text-to-Speech app (*Phone to Ear • Connected by Heart*) for **Android, iPhone, iPad, and Web** — built for anyone who has temporarily or permanently lost their voice.
+**MuteAid v2.0.3** is a completely free, offline-capable, open-source Augmentative and Alternative Communication (AAC) & Text-to-Speech app (*Phone to Ear • Connected by Heart*) for **Android, iPhone, iPad, and Web** — built for anyone who has temporarily or permanently lost their voice.
 
 No subscriptions, no time limits, no ads, no accounts, and zero data collection.
 

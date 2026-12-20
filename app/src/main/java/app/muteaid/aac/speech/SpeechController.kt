@@ -10,22 +10,30 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import app.muteaid.aac.model.AppLanguage
+import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.NeuralPackCatalogItem
+import app.muteaid.aac.model.PronunciationRule
 import app.muteaid.aac.model.TtsEngineMode
 import app.muteaid.aac.model.VoiceOption
 import app.muteaid.aac.model.VoiceStyleTag
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Unified offline speech coordinator:
@@ -72,6 +80,15 @@ class SpeechController(
     private var pendingEngineMode: TtsEngineMode = TtsEngineMode.AUTO
     private var pendingNeuralPack: NeuralPackCatalogItem? = null
     private var pendingStyleTag: VoiceStyleTag = VoiceStyleTag.NORMAL
+    private var pendingPronunciationRules: List<PronunciationRule> = AppSettings.defaultPronunciationRules()
+    private var speechSequenceJob: Job? = null
+    private val pendingUtteranceDone = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+
+    private data class SpeechSegment(
+        val text: String,
+        val rateFactor: Float,
+        val pauseBeforeMs: Long
+    )
 
     init {
         initTts()
@@ -93,19 +110,34 @@ class SpeechController(
                     }
 
                     override fun onDone(utteranceId: String?) {
-                        _systemSpeaking.value = false
-                        abandonAudioFocus()
+                        if (utteranceId != null) {
+                            pendingUtteranceDone.remove(utteranceId)?.complete(Unit)
+                        }
+                        if (speechSequenceJob?.isActive != true) {
+                            _systemSpeaking.value = false
+                            abandonAudioFocus()
+                        }
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        _systemSpeaking.value = false
-                        abandonAudioFocus()
+                        if (utteranceId != null) {
+                            pendingUtteranceDone.remove(utteranceId)?.complete(Unit)
+                        }
+                        if (speechSequenceJob?.isActive != true) {
+                            _systemSpeaking.value = false
+                            abandonAudioFocus()
+                        }
                     }
 
                     override fun onError(utteranceId: String?, errorCode: Int) {
-                        _systemSpeaking.value = false
-                        abandonAudioFocus()
+                        if (utteranceId != null) {
+                            pendingUtteranceDone.remove(utteranceId)?.complete(Unit)
+                        }
+                        if (speechSequenceJob?.isActive != true) {
+                            _systemSpeaking.value = false
+                            abandonAudioFocus()
+                        }
                     }
                 })
 
@@ -183,7 +215,8 @@ class SpeechController(
         language: AppLanguage,
         engineMode: TtsEngineMode,
         neuralPack: NeuralPackCatalogItem?,
-        styleTag: VoiceStyleTag
+        styleTag: VoiceStyleTag,
+        pronunciationRules: List<PronunciationRule> = pendingPronunciationRules
     ) {
         pendingVoiceName = voiceName
         pendingRate = rate.coerceIn(0.4f, 2.2f)
@@ -192,6 +225,7 @@ class SpeechController(
         pendingEngineMode = engineMode
         pendingNeuralPack = neuralPack
         pendingStyleTag = styleTag
+        pendingPronunciationRules = pronunciationRules
 
         val engine = tts ?: return
         applySystemVoiceAndLocale(engine)
@@ -260,7 +294,7 @@ class SpeechController(
             cleaned = cleaned.substring(7).trim()
         }
         if (cleaned.isEmpty()) return
-        val spokenText = prepareForSpeech(cleaned)
+        val segments = buildSpeechSegments(cleaned)
 
         val effRate = (pendingRate * inlineStyle.rateMult).coerceIn(0.45f, 2.2f)
         val effPitch = (pendingPitch * inlineStyle.pitchMult).coerceIn(0.55f, 1.8f)
@@ -272,17 +306,29 @@ class SpeechController(
             modelManager.isInstalled(neuralCandidate.id) &&
             (pendingEngineMode == TtsEngineMode.SHERPA_NEURAL || pendingEngineMode == TtsEngineMode.AUTO)
 
+        val isMultiOrEmphasized = segments.size > 1 || segments.any { it.rateFactor != 1.0f || it.pauseBeforeMs > 0L }
+
         if (shouldUseNeural && neuralCandidate != null) {
             if (interrupt) stop()
-            requestAudioFocus()
-            sherpaTts.speak(
-                text = spokenText,
-                pack = neuralCandidate,
-                speed = effRate,
-                pitch = effPitch,
-                volumeGain = volumeGain,
-                onComplete = { abandonAudioFocus() }
-            )
+            if (!isMultiOrEmphasized) {
+                requestAudioFocus()
+                sherpaTts.speak(
+                    text = segments.first().text,
+                    pack = neuralCandidate,
+                    speed = effRate,
+                    pitch = effPitch,
+                    volumeGain = volumeGain,
+                    onComplete = { abandonAudioFocus() }
+                )
+            } else {
+                speakSegmentsSequentially(
+                    segments = segments,
+                    baseRate = effRate,
+                    pitch = effPitch,
+                    volumeGain = volumeGain,
+                    neuralPack = neuralCandidate
+                )
+            }
             return
         }
 
@@ -290,27 +336,178 @@ class SpeechController(
         val engine = tts ?: return
         if (!_isReady.value) return
         if (interrupt) {
-            sherpaTts.stop()
-            voiceBank.stopPlayback()
+            stop()
         }
 
-        engine.setSpeechRate(effRate)
-        engine.setPitch(effPitch)
-        requestAudioFocus()
-        val queueMode = if (interrupt) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-        val utteranceId = UUID.randomUUID().toString()
-        val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain)
+        if (!isMultiOrEmphasized) {
+            engine.setSpeechRate(effRate)
+            engine.setPitch(effPitch)
+            requestAudioFocus()
+            val queueMode = if (interrupt) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            val utteranceId = UUID.randomUUID().toString()
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain)
+            }
+            engine.speak(segments.first().text, queueMode, params, utteranceId)
+        } else {
+            speakSegmentsSequentially(
+                segments = segments,
+                baseRate = effRate,
+                pitch = effPitch,
+                volumeGain = volumeGain,
+                neuralPack = null
+            )
         }
-        engine.speak(spokenText, queueMode, params, utteranceId)
     }
 
-    private fun prepareForSpeech(text: String): String {
-        // Insert a brief pause between "Mute" and "Aid" so TTS articulates both the "t" and final "d" clearly
-        return text.replace(Regex("\\bmute\\s*[-]?\\s*aid\\b", RegexOption.IGNORE_CASE), "Mute, Aid")
+    private fun speakSegmentsSequentially(
+        segments: List<SpeechSegment>,
+        baseRate: Float,
+        pitch: Float,
+        volumeGain: Float,
+        neuralPack: NeuralPackCatalogItem?
+    ) {
+        speechSequenceJob?.cancel()
+        speechSequenceJob = scope.launch {
+            requestAudioFocus()
+            _systemSpeaking.value = true
+            try {
+                for (seg in segments) {
+                    if (seg.pauseBeforeMs > 0L) {
+                        delay(seg.pauseBeforeMs)
+                    }
+                    val segRate = (baseRate * seg.rateFactor).coerceIn(0.42f, 2.2f)
+                    if (neuralPack != null) {
+                        val done = CompletableDeferred<Unit>()
+                        sherpaTts.speak(
+                            text = seg.text,
+                            pack = neuralPack,
+                            speed = segRate,
+                            pitch = pitch,
+                            volumeGain = volumeGain,
+                            onComplete = { done.complete(Unit) }
+                        )
+                        withTimeoutOrNull(15_000L) { done.await() }
+                    } else {
+                        val engine = tts ?: break
+                        engine.setSpeechRate(segRate)
+                        engine.setPitch(pitch)
+                        val utteranceId = UUID.randomUUID().toString()
+                        val done = CompletableDeferred<Unit>()
+                        pendingUtteranceDone[utteranceId] = done
+                        val params = Bundle().apply {
+                            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain)
+                        }
+                        val status = engine.speak(seg.text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+                        if (status == TextToSpeech.SUCCESS) {
+                            withTimeoutOrNull(15_000L) { done.await() }
+                        } else {
+                            pendingUtteranceDone.remove(utteranceId)
+                        }
+                    }
+                }
+            } finally {
+                _systemSpeaking.value = false
+                abandonAudioFocus()
+            }
+        }
+    }
+
+    private fun buildSpeechSegments(text: String): List<SpeechSegment> {
+        val rules = pendingPronunciationRules
+            .filter { it.written.isNotBlank() }
+            .sortedByDescending { it.written.trim().length }
+
+        if (rules.isEmpty()) {
+            return listOf(SpeechSegment(text = text.trim(), rateFactor = 1.0f, pauseBeforeMs = 0L))
+        }
+
+        var working = text.trim()
+        val slowRules = mutableListOf<PronunciationRule>()
+        for (rule in rules) {
+            val written = rule.written.trim()
+            val spoken = rule.spoken.trim().ifEmpty { written }
+            if (rule.slowEmphasis) {
+                slowRules.add(rule.copy(written = written, spoken = spoken))
+            } else {
+                working = replaceWholeWord(working, written, spoken)
+            }
+        }
+
+        if (slowRules.isEmpty()) {
+            return listOf(SpeechSegment(text = working, rateFactor = 1.0f, pauseBeforeMs = 0L))
+        }
+
+        val pattern = slowRules.joinToString("|") { Regex.escape(it.written) }
+        val splitRe = Regex("($pattern)", RegexOption.IGNORE_CASE)
+        val segments = mutableListOf<SpeechSegment>()
+        var lastIdx = 0
+
+        for (match in splitRe.findAll(working)) {
+            val start = match.range.first
+            val endExclusive = match.range.last + 1
+            val prev = if (start > 0) working[start - 1] else null
+            val next = if (endExclusive < working.length) working[endExclusive] else null
+            if (prev?.isLetterOrDigit() == true || next?.isLetterOrDigit() == true) continue
+
+            val before = working.substring(lastIdx, start).trim()
+            if (before.any { it.isLetterOrDigit() }) {
+                segments.add(SpeechSegment(text = before, rateFactor = 1.0f, pauseBeforeMs = 0L))
+            }
+
+            val matchedLower = match.value.lowercase()
+            val rule = slowRules.firstOrNull { it.written.lowercase() == matchedLower } ?: slowRules.first()
+            // Split comma/pipe-separated parts so each word gets crisp final-consonant enunciation (e.g. "Mute." then "Aid.")
+            val parts = rule.spoken.split(',', '|').map { it.trim() }.filter { it.isNotEmpty() }
+            parts.forEachIndexed { idx, part ->
+                segments.add(
+                    SpeechSegment(
+                        text = ensureBoundaryPunct(part),
+                        rateFactor = rule.speedFactor.coerceIn(0.50f, 1.0f),
+                        pauseBeforeMs = if (idx == 0) (if (segments.isNotEmpty()) 55L else 0L) else 45L
+                    )
+                )
+            }
+            lastIdx = endExclusive
+        }
+
+        val tail = working.substring(lastIdx).trim()
+        if (tail.any { it.isLetterOrDigit() }) {
+            segments.add(SpeechSegment(text = ensureBoundaryPunct(tail), rateFactor = 1.0f, pauseBeforeMs = 45L))
+        }
+
+        return segments.ifEmpty { listOf(SpeechSegment(text = working, rateFactor = 1.0f, pauseBeforeMs = 0L)) }
+    }
+
+    private fun replaceWholeWord(text: String, target: String, replacement: String): String {
+        val re = Regex(Regex.escape(target), RegexOption.IGNORE_CASE)
+        val sb = StringBuilder()
+        var lastIdx = 0
+        for (match in re.findAll(text)) {
+            val start = match.range.first
+            val endExclusive = match.range.last + 1
+            val prev = if (start > 0) text[start - 1] else null
+            val next = if (endExclusive < text.length) text[endExclusive] else null
+            if (prev?.isLetterOrDigit() == true || next?.isLetterOrDigit() == true) continue
+            sb.append(text, lastIdx, start)
+            sb.append(replacement)
+            lastIdx = endExclusive
+        }
+        sb.append(text, lastIdx, text.length)
+        return sb.toString()
+    }
+
+    private fun ensureBoundaryPunct(part: String): String {
+        val t = part.trim()
+        if (t.isEmpty()) return t
+        return if (t.last() in ".?!,;:؟。？！։።") t else "$t."
     }
 
     fun stop() {
+        speechSequenceJob?.cancel()
+        speechSequenceJob = null
+        pendingUtteranceDone.values.forEach { it.complete(Unit) }
+        pendingUtteranceDone.clear()
         tts?.stop()
         sherpaTts.stop()
         voiceBank.stopPlayback()
