@@ -1,0 +1,9 @@
+MuteAid — Deine Stimme über dein Gerät. Werde gehört. (Vom Gerät ins Ohr • Verbunden durch das Herz)
+
+Eine 100% kostenlose, offline-fähige, datenschutzfreundliche AAC- & Text-to-Speech-App für alle, die ihre Stimme vorübergehend oder dauerhaft verloren haben. Keine Abos, keine Werbung, kein Konto und null Datensammlung.
+
+• Offline-Sprachausgabe (Sherpa-ONNX / Piper / Kokoro & Android TTS): Natürliche Offline-Stimmen mit Tempo-, Tonhöhen- und Stil-Einstellungen (Natürlich / Leise / Warm) sowie unsichtbarer Aussprache- & Betonungssteuerung.
+• 13 Sprachen & Zweisprachige Brücke: Deutsch, Niederländisch (Flämisch & NL), Französisch, Englisch, Portugiesisch, Italienisch, Russisch, Armenisch, Amharisch, Chinesisch, Japanisch, Türkisch und Persisch (RTL).
+• Schnellsätze & Message Banking: Speichere eigene Sätze mit Sprach-Tabs und nimm Clips deiner eigenen echten Stimme offline auf.
+• Groß anzeigen (180°-Drehung), Schreib-/Zeichenblock & Aufmerksamkeits-Signal (Glocke + Blitzlicht).
+• Lokales Lernen aus eigenen Nachrichten (WhatsApp-, E-Mail- oder CSV-Import) — 100% lokal auf deinem Gerät.

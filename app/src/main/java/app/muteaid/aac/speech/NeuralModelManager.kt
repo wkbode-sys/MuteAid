@@ -374,6 +374,16 @@ class NeuralModelManager(private val context: Context) {
                 description = "Offline French Piper neural voice"
             ),
             NeuralPackCatalogItem(
+                id = "vits-piper-de_DE-thorsten-medium",
+                displayName = "German • Thorsten",
+                languageCode = "de",
+                localeTag = "de-DE",
+                kind = NeuralPackKind.PIPER_VITS,
+                sizeMb = 64,
+                downloadUrl = "${TTS_BASE}vits-piper-de_DE-thorsten-medium.tar.bz2",
+                description = "Clear, natural offline German Piper neural voice"
+            ),
+            NeuralPackCatalogItem(
                 id = "vits-piper-pt_BR-cadu-medium-int8",
                 displayName = "Portuguese (Brazil) • Cadu",
                 languageCode = "pt",

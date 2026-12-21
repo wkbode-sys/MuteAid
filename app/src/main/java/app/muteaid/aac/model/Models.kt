@@ -14,7 +14,8 @@ enum class AppLanguage(
 ) {
     ENGLISH("en", "English", "English", "en-US", "🇬🇧"),
     DUTCH("nl", "Dutch", "Nederlands", "nl-BE", "🇧🇪"),
-    FRENCH("fr", "French", "Français", "fr-FR", "🇫🇷"),
+    FRENCH("fr", "French", "Français", "fr-BE", "🇫🇷"),
+    GERMAN("de", "German", "Deutsch", "de-DE", "🇩🇪"),
     PORTUGUESE("pt", "Portuguese", "Português", "pt-BR", "🇧🇷"),
     ITALIAN("it", "Italian", "Italiano", "it-IT", "🇮🇹"),
     RUSSIAN("ru", "Russian", "Русский", "ru-RU", "🇷🇺", supportsTransliteration = true),
