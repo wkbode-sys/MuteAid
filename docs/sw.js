@@ -1,9 +1,10 @@
-const CACHE_NAME = 'muteaid-pwa-v2.0.6';
+const CACHE_NAME = 'muteaid-pwa-v2.0.7';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data.js',
+  './neural-tts.js',
   './app.js',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
@@ -22,7 +23,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && !k.startsWith('muteaid-neural-')).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();

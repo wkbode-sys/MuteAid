@@ -75,12 +75,152 @@ window.MuteAidData = (() => {
     ['Check','Rekening','Addition','Rechnung','Conta','Conto','Счёт','Հաշիվ','ሂሳብ','买单','お会計','Hesap','صورتحساب'],
     ['Emergency','Noodgeval','Urgence','Notfall','Emergência','Emergenza','Срочно','Շտապ','አስቸኳይ','紧急','緊急','Acil','اورژانسی'],
     ['Tired','Moe','Fatigué','Müde','Cansado','Stanco','Устал','Հոգնած','ደክሞኛል','累','疲れた','Yorgun','خسته'],
-    ['Good','Goed','Bon','Gut','Bom','Buono','Хорошо','Լավ','ጥሩ','好','良い','İyi','خوب']
+    ['Good','Goed','Bon','Gut','Bom','Buono','Хорошо','Լավ','ጥሩ','好','良い','İyi','خوب'],
+    ['Family','Familie','Famille','Familie','Família','Famiglia','Семья','Ընտանիք','ቤተሰብ','家人','家族','Aile','خانواده'],
+    ['Friend','Vriend','Ami','Freund','Amigo','Amico','Друг','Ընկեր','ጓደኛ','朋友','友達','Arkadaş','دوست'],
+    ['Phone','Telefoon','Téléphone','Telefon','Telefone','Telefono','Телефон','Հեռախոս','ስልክ','手机','電話','Telefon','تلفن'],
+    ['Hospital','Ziekenhuis','Hôpital','Krankenhaus','Hospital','Ospedale','Больница','Հիվանդանոց','ሆስፒታል','医院','病院','Hastane','بیمارستان'],
+    ['Pharmacy','Apotheek','Pharmacie','Apotheke','Farmácia','Farmacia','Аптека','Դեղատուն','ፋርማሲ','药店','薬局','Eczane','داروخانه'],
+    ['Appointment','Afspraak','Rendez-vous','Termin','Consulta','Appuntamento','Приём','Հանդիպում','ቀጠሮ','预约','予約','Randevu','نوبت'],
+    ['Rest','Rust','Repos','Ruhe','Descanso','Riposo','Отдых','Հանգիստ','እረፍት','休息','休み','Dinlenmek','استراحت'],
+    ['Better','Beter','Mieux','Besser','Melhor','Meglio','Лучше','Ավելի լավ','ይሻላል','更好','良くなった','Daha iyi','بهتر'],
+    ['Allergy','Allergie','Allergie','Allergie','Alergia','Allergia','Аллергия','Ալերգիա','አለርጂ','过敏','アレルギー','Alerji','آلرژی'],
+    ['Food','Eten','Nourriture','Essen','Comida','Cibo','Еда','Սնունդ','ምግብ','食物','食べ物','Yemek','غذا'],
+    ['Bread','Brood','Pain','Brot','Pão','Pane','Хлеб','Հաց','ዳቦ','面包','パン','Ekmek','نان'],
+    ['Soup','Soep','Soupe','Suppe','Sopa','Zuppa','Суп','Ապուր','ሾርባ','汤','スープ','Çorba','سوپ'],
+    ['Menu','Menukaart','Menu','Speisekarte','Cardápio','Menu','Меню','Ճաշացանկ','ምናሌ','菜单','メニュー','Menü','منو'],
+    ['Price','Prijs','Prix','Preis','Preço','Prezzo','Цена','Գին','ዋጋ','价格','値段','Fiyat','قیمت'],
+    ['Card','Kaart','Carte','Karte','Cartão','Carta','Карта','Քարտ','ካርድ','卡','カード','Kart','کارت'],
+    ['Cash','Contant','Espèces','Bargeld','Dinheiro','Contanti','Наличные','Կանխիկ','ጥሬ ገንዘብ','现金','現金','Nakit','نقد'],
+    ['Pay','Betalen','Payer','Bezahlen','Pagar','Pagare','Оплатить','Վճարել','መክፈል','付款','支払う','Ödemek','پرداخت'],
+    ['Love','Liefde','Amour','Liebe','Amor','Amore','Любовь','Սեր','ፍቅር','爱','愛','Sevgi','عشق'],
+    ['Peace','Vrede','Paix','Frieden','Paz','Pace','Мир','Խաղաղություն','ሰላም','平安','平和','Barış','آرامش'],
+    ['Faith','Geloof','Foi','Glaube','Fé','Fede','Вера','Հավատ','እምነት','信仰','信仰','İnanç','ایمان'],
+    ['Lord','Heer','Seigneur','Herr','Senhor','Signore','Господь','Տեր','ጌታ','主','主','Rab','خداوند'],
+    ['Happy','Blij','Heureux','Glücklich','Feliz','Felice','Счастлив','Ուրախ','ደስተኛ','开心','嬉しい','Mutlu','خوشحال'],
+    ['Thankful','Dankbaar','Reconnaissant','Dankbar','Grato','Grato','Благодарен','Շնորհակալ','አመስጋኝ','感恩','感謝','Minnettar','سپاسگزار'],
+    ['Calm','Rustig','Calme','Ruhig','Calmo','Calmo','Спокойный','Հանգիստ','ረጋ ያለ','平静','落ち着いた','Sakin','آرام'],
+    ['Work','Werk','Travail','Arbeit','Trabalho','Lavoro','Работа','Աշխատանք','ሥራ','工作','仕事','İş','کار'],
+    ['Meeting','Vergadering','Réunion','Besprechung','Reunião','Riunione','Встреча','Հանդիպում','ስብሰባ','会议','会議','Toplantı','جلسه'],
+    ['Message','Bericht','Message','Nachricht','Mensagem','Messaggio','Сообщение','Հաղորդագրություն','መልእክት','消息','メッセージ','Mesaj','پیام'],
+    ['Tomorrow','Morgen','Demain','Morgen','Amanhã','Domani','Завтра','Վաղը','ነገ','明天','明日','Yarın','فردا'],
+    ['Time','Tijd','Temps','Zeit','Tempo','Tempo','Время','Ժամանակ','ጊዜ','时间','時間','Zaman','زمان'],
+    ['Stop','Stop','Arrêtez','Stopp','Pare','Fermati','Стоп','Կանգ','ቁም','停','止めて','Dur','توقف'],
+    ['Call','Bellen','Appeler','Anrufen','Ligar','Chiamare','Позвонить','Զանգել','መደወል','打电话','電話する','Ara','تماس'],
+    ['Need','Nodig','Besoin','Brauche','Preciso','Bisogno','Нужно','Պետք է','እፈልጋለሁ','需要','必要','Lazım','نیاز'],
+    ['Want','Wil','Veux','Möchte','Quero','Voglio','Хочу','Ուզում եմ','እፈልጋለሁ','想要','欲しい','İstiyorum','می‌خواهم'],
+    ['Lost','Kwijt','Perdu','Verloren','Perdi','Perso','Потерял','Կորցրել եմ','ጠፋ','失声','失った','Kaybettim','گرفته'],
+    ['Write','Typ','Écris','Schreibe','Digitando','Scrivendo','Пишу','Գրում եմ','እየጻፍኩ','打字','書いています','Yazıyorum','تایپ'],
+    ['What','Wat','Quoi','Was','O que','Cosa','Что','Ի՞նչ','ምን','什么','何','Ne','چه'],
+    ['Cold','Koud','Froid','Kalt','Frio','Freddo','Холодный','Սառը','ቀዝቃዛ','冷','冷たい','Soğuk','سرد'],
+    ['Bathroom','Toilet','Toilettes','Toilette','Banheiro','Bagno','Туалет','Զուգարան','መጸዳጃ ቤት','洗手间','トイレ','Tuvalet','دستشویی']
   ].map(row => {
     const obj = {};
     CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
     return obj;
   });
+
+  // Aligned starter phrases across all 13 languages for Bilingual Bridge Mode subtitles
+  const BRIDGE_PHRASES_RAW = [
+    [
+      "I have lost my voice, so I'm using this app to speak.",
+      'Ik ben mijn stem kwijt, dus ik gebruik deze app om te spreken.',
+      "J'ai perdu ma voix, j'utilise cette application pour parler.",
+      'Ich habe meine Stimme verloren und nutze diese App zum Sprechen.',
+      'Perdi minha voz, estou usando este aplicativo para falar.',
+      'Ho perso la voce, uso questa app per parlare.',
+      'Я потерял голос и использую это приложение, чтобы говорить.',
+      'Ես կորցրել եմ ձայնս և օգտագործում եմ այս հավելվածը խոսելու համար։',
+      'ድምፄ ስለጠፋ ለመናገር ይህን መተግበሪያ እየተጠቀምኩ ነው።',
+      '我失声了，正在用这个软件说话。',
+      '声が出ないので、このアプリで話しています。',
+      'Sesimi kaybettim, konuşmak için bu uygulamayı kullanıyorum.',
+      'صدایم گرفته است و برای صحبت از این برنامه استفاده می‌کنم.'
+    ],
+    [
+      "Hold on a second, I'm typing my reply.",
+      'Momentje, ik typ mijn antwoord.',
+      "Un instant, j'écris ma réponse.",
+      'Einen Moment bitte, ich tippe meine Antwort.',
+      'Um momento, estou digitando.',
+      'Un attimo, sto scrivendo.',
+      'Подождите секунду, я печатаю ответ.',
+      'Մի րոպե, ես գրում եմ պատասխանը։',
+      'ትንሽ ይቆዩ፣ መልሴን እየጻፍኩ ነው።',
+      '请等一下，我正在打字。',
+      '少し待ってください、入力しています。',
+      'Bir saniye, cevabımı yazıyorum.',
+      'یک لحظه صبر کنید، دارم تایپ می‌کنم.'
+    ],
+    [
+      'Thank you so much!',
+      'Heel erg bedankt!',
+      'Merci beaucoup !',
+      'Vielen Dank!',
+      'Muito obrigado!',
+      'Grazie mille!',
+      'Спасибо большое!',
+      'Շատ շնորհակալություն։',
+      'በጣም አመሰግናለሁ!',
+      '非常感谢！',
+      'ありがとうございます！',
+      'Çok teşekkür ederim!',
+      'خیلی ممنون!'
+    ],
+    [
+      'Warm water, please.',
+      'Warm water, alstublieft.',
+      "De l'eau chaude, s'il vous plaît.",
+      'Warmes Wasser, bitte.',
+      'Água morna, por favor.',
+      'Acqua calda, per favore.',
+      'Тёплой воды, пожалуйста.',
+      'Տաք ջուր, խնդրում եմ։',
+      'ሙቅ ውሃ እባክዎ።',
+      '请给我一杯温水。',
+      '温かいお水をください。',
+      'Ilık su alabilir miyim, lütfen?',
+      'لطفاً آب گرم بدهید.'
+    ],
+    [
+      'God bless you!',
+      'God zegene je!',
+      'Que Dieu vous bénisse !',
+      'Gott segne dich!',
+      'Deus te abençoe!',
+      'Dio ti benedica!',
+      'Благослови вас Бог!',
+      'Աստված օրհնի ձեզ։',
+      'እግዚአብሔር ይባርክህ!',
+      '愿上帝祝福你！',
+      '神様の祝福がありますように。',
+      'Tanrı sizi kutsasın!',
+      'خدا به شما برکت بدهد!'
+    ],
+    [
+      'Yes', 'Ja', 'Oui', 'Ja', 'Sim', 'Sì', 'Да', 'Այո', 'አዎ', '是', 'はい', 'Evet', 'بله'
+    ],
+    [
+      'No', 'Nee', 'Non', 'Nein', 'Não', 'No', 'Нет', 'Ոչ', 'አይ', '不是', 'いいえ', 'Hayır', 'نه'
+    ],
+    [
+      'I would like...', 'Ik wil graag...', 'Je voudrais...', 'Ich möchte gerne...',
+      'Eu gostaria de...', 'Vorrei...', 'Мне нужно...', 'Ես կցանկանայի...',
+      'እኔ እፈልጋለሁ...', '我想要...', '〜をお願いします...', 'Ben istiyorum...', 'من می‌خواهم...'
+    ]
+  ].map(row => {
+    const obj = {};
+    CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
+    return obj;
+  });
+
+  function translatePhrase(text, from, to) {
+    if (!text || from === to) return null;
+    const key = text.trim().toLowerCase();
+    const hit = BRIDGE_PHRASES_RAW.find(r => (r[from] || '').trim().toLowerCase() === key);
+    if (hit && hit[to]) return hit[to];
+    return translateWord(text, from, to);
+  }
 
   function translateWord(word, from, to) {
     if (from === to) return null;
@@ -561,5 +701,5 @@ window.MuteAidData = (() => {
     { cat: 'Multilingual & Accessibility', term: 'RTL Support & Phonetic Transliteration', def: 'Full right-to-left layout for Persian (Farsi) plus a live phonetic transliteration bar so you can type non-Latin scripts on a standard Latin keyboard.' }
   ];
 
-  return { LANGUAGES, CONTEXTS, WORD_ICONS, UI_STRINGS, PACKS, GLOSSARY, translateWord, findBridgeMatches, suggestTransliteration };
+  return { LANGUAGES, CONTEXTS, WORD_ICONS, UI_STRINGS, PACKS, GLOSSARY, translateWord, translatePhrase, findBridgeMatches, suggestTransliteration };
 })();
