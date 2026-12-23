@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -34,6 +35,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -44,6 +47,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -67,7 +71,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.muteaid.aac.model.AppLanguage
+import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.CommunicationProfile
+import app.muteaid.aac.model.NeuralPackCatalogItem
+import app.muteaid.aac.model.SavedPhrase
 import app.muteaid.aac.ui.components.MuteAidBrandIcon
 import app.muteaid.aac.ui.i18n.AppStrings
 import app.muteaid.aac.ui.screens.DrawPadOverlay
@@ -164,6 +171,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
     var showLargeMode by remember { mutableStateOf(false) }
     var showDrawPad by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showLanguageCleanupDialog by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -197,6 +205,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                     previousSubScreen = SubScreen.SETTINGS
                     activeSubScreen = SubScreen.VOICE_PACKS
                 },
+                onOpenLanguageCleanup = { showLanguageCleanupDialog = true },
                 onOpenGlossary = {
                     previousSubScreen = SubScreen.SETTINGS
                     activeSubScreen = SubScreen.GLOSSARY
@@ -479,6 +488,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 activeLanguage = settings.spokenLanguage,
                 homeLanguage = settings.homeLanguage,
                 bilingualBridge = settings.bilingualBridgeMode,
+                visibleLanguages = settings.visibleLanguages(),
                 profiles = profiles,
                 activeProfileId = settings.activeProfileId,
                 onSelectLanguage = {
@@ -497,7 +507,26 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                     previousSubScreen = SubScreen.NONE
                     activeSubScreen = SubScreen.VOICE_PACKS
                 },
+                onOpenLanguageCleanup = {
+                    showLanguageDialog = false
+                    showLanguageCleanupDialog = true
+                },
                 onDismiss = { showLanguageDialog = false }
+            )
+        }
+
+        if (showLanguageCleanupDialog) {
+            LanguageCleanupDialog(
+                settings = settings,
+                phrases = savedPhrases,
+                catalog = allCatalog,
+                installedPackIds = installedPackIds,
+                onToggleLanguage = viewModel::toggleEnabledLanguage,
+                onKeepOnlyActiveAndClean = viewModel::keepOnlyActiveLanguagesAndClean,
+                onTrimToThreeAndClean = viewModel::trimToMaxThreeLanguagesAndClean,
+                onCleanUnchecked = viewModel::cleanUncheckedLanguagesData,
+                onCleanSingleLanguage = viewModel::cleanSingleLanguage,
+                onDismiss = { showLanguageCleanupDialog = false }
             )
         }
     }
@@ -508,6 +537,7 @@ private fun QuickLanguageProfileDialog(
     activeLanguage: AppLanguage,
     homeLanguage: AppLanguage,
     bilingualBridge: Boolean,
+    visibleLanguages: List<AppLanguage>,
     profiles: List<CommunicationProfile>,
     activeProfileId: String,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -516,8 +546,10 @@ private fun QuickLanguageProfileDialog(
     onSwapBridgeLanguages: () -> Unit,
     onSelectProfile: (CommunicationProfile) -> Unit,
     onOpenVoicePacks: () -> Unit,
+    onOpenLanguageCleanup: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val hiddenCount = AppLanguage.entries.size - visibleLanguages.size
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Language, Profiles & Bridge") },
@@ -590,7 +622,7 @@ private fun QuickLanguageProfileDialog(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            AppLanguage.entries.forEach { lang ->
+                            visibleLanguages.forEach { lang ->
                                 FilterChip(
                                     selected = homeLanguage == lang,
                                     onClick = { onSelectHomeLanguage(lang) },
@@ -601,13 +633,13 @@ private fun QuickLanguageProfileDialog(
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                     Text(
-                        text = if (bilingualBridge) "2. Speaking Language (13 Languages)" else "Spoken Output Language (13 Languages)",
+                        text = if (bilingualBridge) "2. Speaking Language (${visibleLanguages.size} of ${AppLanguage.entries.size} Shown)" else "Spoken Language (${visibleLanguages.size} of ${AppLanguage.entries.size} Shown)",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
-                items(AppLanguage.entries, key = { it.code }) { lang ->
+                items(visibleLanguages, key = { it.code }) { lang ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -622,6 +654,18 @@ private fun QuickLanguageProfileDialog(
                         Text(lang.fullLabel, fontWeight = if (lang == activeLanguage) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
+
+                item {
+                    OutlinedButton(
+                        onClick = onOpenLanguageCleanup,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (hiddenCount > 0) "🧹 Manage & Clean Up Languages ($hiddenCount hidden)"
+                            else "🧹 Manage & Clean Up Languages (Max 3)"
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
@@ -629,6 +673,134 @@ private fun QuickLanguageProfileDialog(
         },
         dismissButton = {
             TextButton(onClick = onOpenVoicePacks) { Text("Offline Voice Packs") }
+        }
+    )
+}
+
+@Composable
+private fun LanguageCleanupDialog(
+    settings: AppSettings,
+    phrases: List<SavedPhrase>,
+    catalog: List<NeuralPackCatalogItem>,
+    installedPackIds: Set<String>,
+    onToggleLanguage: (AppLanguage, Boolean) -> Unit,
+    onKeepOnlyActiveAndClean: () -> Unit,
+    onTrimToThreeAndClean: () -> Unit,
+    onCleanUnchecked: () -> Unit,
+    onCleanSingleLanguage: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val enabledCodes = settings.effectiveEnabledCodes()
+    val installedPacks = catalog.filter { it.id in installedPackIds }
+    val uncheckedVoices = installedPacks.count { it.languageCode.lowercase() !in enabledCodes && it.languageCode != "multi" }
+    val uncheckedPhrases = phrases.count {
+        val c = it.languageCode.lowercase().ifBlank { "en" }
+        c !in enabledCodes && !it.hasVoiceClip
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("🧹 Manage Languages (Max ${AppSettings.MAX_ACTIVE_LANGUAGES})") },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 440.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                item {
+                    Text(
+                        text = "Keep up to ${AppSettings.MAX_ACTIVE_LANGUAGES} active languages at once so MuteAid stays clean, fast, and light offline. Swap any of the 13 languages anytime — 🎙️ recorded clips are always protected.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${enabledCodes.size} of ${AppSettings.MAX_ACTIVE_LANGUAGES} max active • ${installedPacks.size} offline pack(s) installed",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onKeepOnlyActiveAndClean,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("✨ Keep Active", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = onTrimToThreeAndClean,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("✂️ Trim to 3", maxLines = 1)
+                        }
+                    }
+                    Button(
+                        onClick = onCleanUnchecked,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("🧹 Clean Unchecked ($uncheckedVoices voice, $uncheckedPhrases phrases)")
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                }
+
+                items(AppLanguage.entries, key = { it.code }) { lang ->
+                    val isOn = lang.code in enabledCodes
+                    val isProtected = lang == settings.spokenLanguage ||
+                        (settings.bilingualBridgeMode && lang == settings.homeLanguage)
+                    val langPhrases = phrases.filter { it.languageCode.equals(lang.code, ignoreCase = true) }
+                    val clipCount = langPhrases.count { it.hasVoiceClip }
+                    val langPacks = installedPacks.filter { it.languageCode.equals(lang.code, ignoreCase = true) }
+                    val voiceMb = langPacks.sumOf { it.sizeMb }
+                    val canClean = !isProtected && (langPacks.isNotEmpty() || (langPhrases.size - clipCount) > 0)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !isProtected) { onToggleLanguage(lang, !isOn) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = isOn,
+                            enabled = !isProtected,
+                            onCheckedChange = { checked -> onToggleLanguage(lang, checked) }
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = lang.fullLabel,
+                                fontWeight = if (isProtected) FontWeight.SemiBold else FontWeight.Normal,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            val meta = buildList {
+                                if (isProtected) add("Active")
+                                else if (!isOn) add("Hidden")
+                                if (langPhrases.isNotEmpty()) add("${langPhrases.size} phrases")
+                                if (clipCount > 0) add("🎙️ $clipCount clips")
+                                if (voiceMb > 0) add("🧠 ~${voiceMb} MB")
+                            }.joinToString(" • ")
+                            if (meta.isNotEmpty()) {
+                                Text(
+                                    text = meta,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isProtected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (canClean) {
+                            IconButton(onClick = { onCleanSingleLanguage(lang) }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Clean ${lang.englishName}")
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
         }
     )
 }

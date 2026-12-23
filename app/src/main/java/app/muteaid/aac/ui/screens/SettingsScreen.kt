@@ -86,6 +86,7 @@ fun SettingsScreen(
     customWords: List<String>,
     onBack: () -> Unit,
     onOpenVoicePacks: () -> Unit,
+    onOpenLanguageCleanup: () -> Unit,
     onOpenGlossary: () -> Unit,
     onSetSpokenLanguage: (AppLanguage) -> Unit,
     onSetHomeLanguage: (AppLanguage) -> Unit,
@@ -148,18 +149,29 @@ fun SettingsScreen(
         ) {
             // 1. Languages, Bilingual Bridge & Contextual Profiles
             SettingsSectionCard(title = strings.settingsLanguagesTitle) {
-                Text(
-                    text = "Spoken Output Language (${settings.spokenLanguage.fullLabel})",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
+                val visibleLangs = settings.visibleLanguages()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Spoken Output (${settings.spokenLanguage.flag} ${settings.spokenLanguage.nativeName})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onOpenLanguageCleanup) {
+                        Text("🧹 Manage (${visibleLangs.size}/3)", fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    AppLanguage.entries.forEach { lang ->
+                    visibleLangs.forEach { lang ->
                         FilterChip(
                             selected = settings.spokenLanguage == lang,
                             onClick = { onSetSpokenLanguage(lang) },
@@ -187,7 +199,7 @@ fun SettingsScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        AppLanguage.entries.forEach { lang ->
+                        visibleLangs.forEach { lang ->
                             FilterChip(
                                 selected = settings.homeLanguage == lang,
                                 onClick = { onSetHomeLanguage(lang) },
@@ -195,6 +207,13 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenLanguageCleanup,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("🧹 Manage Languages & Clean Up Storage (Max 3 Active)")
                 }
 
                 SettingsToggleRow(

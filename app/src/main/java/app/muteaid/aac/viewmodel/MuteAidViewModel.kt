@@ -376,6 +376,103 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
         refreshPredictions()
     }
 
+    fun toggleEnabledLanguage(language: AppLanguage, enabled: Boolean) {
+        val current = _settings.value
+        val activeSet = current.effectiveEnabledCodes().toMutableSet()
+        val isProtected = language == current.spokenLanguage ||
+            (current.bilingualBridgeMode && language == current.homeLanguage)
+        if (enabled) {
+            if (activeSet.size >= AppSettings.MAX_ACTIVE_LANGUAGES && language.code !in activeSet) {
+                _snackbarMessage.value = "Max ${AppSettings.MAX_ACTIVE_LANGUAGES} active languages at once — uncheck one first to swap!"
+                return
+            }
+            activeSet.add(language.code)
+        } else {
+            if (isProtected) {
+                _snackbarMessage.value = "${language.englishName} is currently active — switch languages first before hiding it."
+                return
+            }
+            activeSet.remove(language.code)
+        }
+        updateSettings { it.copy(enabledLanguages = activeSet) }
+    }
+
+    fun keepOnlyActiveLanguagesAndClean() {
+        val current = _settings.value
+        val keep = mutableSetOf(current.spokenLanguage.code)
+        if (current.bilingualBridgeMode) keep.add(current.homeLanguage.code)
+        updateSettings { it.copy(enabledLanguages = keep) }
+        val (voices, phrases) = removeLanguageDataOutside(keep)
+        _snackbarMessage.value = "Kept ${keep.size} active language(s) • cleaned $voices offline voice(s) & $phrases phrase(s)"
+    }
+
+    fun trimToMaxThreeLanguagesAndClean() {
+        val current = _settings.value
+        val keep = linkedSetOf(current.spokenLanguage.code)
+        if (current.bilingualBridgeMode) keep.add(current.homeLanguage.code)
+        for (code in current.effectiveEnabledCodes()) {
+            if (keep.size >= AppSettings.MAX_ACTIVE_LANGUAGES) break
+            keep.add(code)
+        }
+        updateSettings { it.copy(enabledLanguages = keep) }
+        val (voices, phrases) = removeLanguageDataOutside(keep)
+        _snackbarMessage.value = "Trimmed to ${keep.size} active languages • cleaned $voices offline voice(s) & $phrases phrase(s)"
+    }
+
+    fun cleanUncheckedLanguagesData() {
+        val keep = _settings.value.effectiveEnabledCodes()
+        val (voices, phrases) = removeLanguageDataOutside(keep)
+        _snackbarMessage.value = if (voices == 0 && phrases == 0) {
+            "Already clean! Uncheck unused languages first to remove their offline voices & phrases."
+        } else {
+            "Cleaned $voices offline voice(s) and $phrases unused phrase(s)!"
+        }
+    }
+
+    fun cleanSingleLanguage(language: AppLanguage) {
+        val current = _settings.value
+        val isProtected = language == current.spokenLanguage ||
+            (current.bilingualBridgeMode && language == current.homeLanguage)
+        val targetSet = setOf(language.code)
+        val (voices, phrases) = removeLanguageDataFor(targetSet)
+        if (!isProtected) {
+            val next = current.effectiveEnabledCodes() - language.code
+            updateSettings { it.copy(enabledLanguages = next) }
+        }
+        _snackbarMessage.value = "Cleaned ${language.englishName}: $voices voice(s), $phrases phrase(s)"
+    }
+
+    private fun removeLanguageDataOutside(keepCodes: Set<String>): Pair<Int, Int> {
+        val toRemove = AppLanguage.entries.map { it.code }.filterNot { it in keepCodes }.toSet()
+        return removeLanguageDataFor(toRemove)
+    }
+
+    private fun removeLanguageDataFor(langCodes: Set<String>): Pair<Int, Int> {
+        var voicesRemoved = 0
+        val installed = modelManager.installedPackIds.value
+        modelManager.allCatalogItems()
+            .filter { it.id in installed && it.languageCode.lowercase() in langCodes }
+            .forEach { pack ->
+                modelManager.deletePack(pack.id)
+                voicesRemoved++
+                if (_settings.value.selectedNeuralPackId == pack.id) {
+                    updateSettings { it.copy(selectedNeuralPackId = null) }
+                }
+            }
+
+        val currentPhrases = _savedPhrases.value
+        val keptPhrases = currentPhrases.filter { p ->
+            val code = p.languageCode.lowercase().ifBlank { "en" }
+            code !in langCodes || p.hasVoiceClip
+        }
+        val phrasesRemoved = currentPhrases.size - keptPhrases.size
+        if (phrasesRemoved > 0) {
+            _savedPhrases.value = keptPhrases
+            storage.saveSavedPhrases(keptPhrases)
+        }
+        return voicesRemoved to phrasesRemoved
+    }
+
     fun setVoiceStyle(style: VoiceStyleTag) {
         updateSettings { it.copy(voiceStyleTag = style) }
     }

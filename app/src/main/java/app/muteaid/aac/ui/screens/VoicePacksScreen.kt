@@ -71,9 +71,14 @@ fun VoicePacksScreen(
         if (uri != null) onImportLocalOnnx(uri, settings.spokenLanguage)
     }
 
-    val ttsPacks = catalog.filter {
-        it.kind != NeuralPackKind.WHISPER_ASR && it.kind != NeuralPackKind.SENSE_VOICE_ASR
-    }
+    val enabledCodes = settings.effectiveEnabledCodes()
+    val ttsPacks = catalog
+        .filter { it.kind != NeuralPackKind.WHISPER_ASR && it.kind != NeuralPackKind.SENSE_VOICE_ASR }
+        .sortedWith(
+            compareByDescending<NeuralPackCatalogItem> { it.languageCode == settings.spokenLanguage.code }
+                .thenByDescending { it.languageCode in enabledCodes || it.languageCode == "multi" }
+                .thenByDescending { it.id in installedIds }
+        )
     val asrPacks = catalog.filter {
         it.kind == NeuralPackKind.WHISPER_ASR || it.kind == NeuralPackKind.SENSE_VOICE_ASR
     }

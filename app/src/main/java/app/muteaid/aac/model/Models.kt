@@ -209,9 +209,24 @@ data class AppSettings(
     val activeProfileId: String = "profile_en_default",
     val voiceByLanguage: Map<String, String> = emptyMap(),
     val neuralPackByLanguage: Map<String, String> = emptyMap(),
+    val enabledLanguages: Set<String> = AppLanguage.entries.map { it.code }.toSet(),
     val pronunciationRules: List<PronunciationRule> = defaultPronunciationRules()
 ) {
+    fun effectiveEnabledCodes(): Set<String> {
+        val base = enabledLanguages.ifEmpty { AppLanguage.entries.map { it.code }.toSet() }.toMutableSet()
+        base.add(spokenLanguage.code)
+        if (bilingualBridgeMode) base.add(homeLanguage.code)
+        return base
+    }
+
+    fun visibleLanguages(): List<AppLanguage> {
+        val codes = effectiveEnabledCodes()
+        return AppLanguage.entries.filter { it.code in codes }
+    }
+
     companion object {
+        const val MAX_ACTIVE_LANGUAGES = 3
+
         fun defaultPronunciationRules(): List<PronunciationRule> = listOf(
             PronunciationRule(
                 id = "pron_muteaid",

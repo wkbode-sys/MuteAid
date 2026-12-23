@@ -79,6 +79,8 @@ class StorageRepository(context: Context) {
             activeProfileId = prefs.getString(KEY_ACTIVE_PROFILE_ID, "profile_en_default") ?: "profile_en_default",
             voiceByLanguage = parseStringMap(prefs.getString(KEY_VOICE_BY_LANG, null)),
             neuralPackByLanguage = parseStringMap(prefs.getString(KEY_NEURAL_BY_LANG, null)),
+            enabledLanguages = parseStringSet(prefs.getString(KEY_ENABLED_LANGUAGES, null))
+                ?: AppLanguage.entries.map { it.code }.toSet(),
             pronunciationRules = parsePronunciationRules(prefs.getString(KEY_PRONUNCIATION_RULES, null))
         )
     }
@@ -110,6 +112,7 @@ class StorageRepository(context: Context) {
             .putString(KEY_ACTIVE_PROFILE_ID, settings.activeProfileId)
             .putString(KEY_VOICE_BY_LANG, serializeStringMap(settings.voiceByLanguage))
             .putString(KEY_NEURAL_BY_LANG, serializeStringMap(settings.neuralPackByLanguage))
+            .putString(KEY_ENABLED_LANGUAGES, settings.enabledLanguages.joinToString(","))
             .putString(KEY_PRONUNCIATION_RULES, serializePronunciationRules(settings.pronunciationRules))
             .apply()
     }
@@ -329,6 +332,11 @@ class StorageRepository(context: Context) {
         }.getOrDefault(emptyMap())
     }
 
+    private fun parseStringSet(raw: String?): Set<String>? {
+        if (raw.isNullOrBlank()) return null
+        return raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet().takeIf { it.isNotEmpty() }
+    }
+
     private fun serializeStringMap(map: Map<String, String>): String {
         val obj = JSONObject()
         map.forEach { (k, v) -> obj.put(k, v) }
@@ -362,6 +370,7 @@ class StorageRepository(context: Context) {
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_VOICE_BY_LANG = "voice_by_lang"
         private const val KEY_NEURAL_BY_LANG = "neural_by_lang"
+        private const val KEY_ENABLED_LANGUAGES = "enabled_languages"
         private const val KEY_PRONUNCIATION_RULES = "pronunciation_rules"
         private const val KEY_PROFILES = "comm_profiles"
         private const val KEY_SAVED_PHRASES = "saved_phrases"
