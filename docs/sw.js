@@ -1,9 +1,11 @@
-const CACHE_NAME = 'muteaid-pwa-v2.0.11';
+const CACHE_NAME = 'muteaid-pwa-v2.0.12';
+const ESPEAK_CACHE = 'muteaid-neural-espeak-v1';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data.js',
+  './instant-tts.js',
   './neural-tts.js',
   './app.js',
   './manifest.webmanifest',
@@ -31,6 +33,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = event.request.url || '';
+  if (url.includes('@echogarden/espeak-ng-emscripten')) {
+    event.respondWith(
+      caches.open(ESPEAK_CACHE).then((cache) =>
+        cache.match(event.request).then((hit) => hit || fetch(event.request).then((resp) => {
+          if (resp && resp.status === 200) cache.put(event.request, resp.clone());
+          return resp;
+        }))
+      )
+    );
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((resp) => {

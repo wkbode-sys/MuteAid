@@ -1,5 +1,6 @@
 (() => {
   const { LANGUAGES, CONTEXTS, WORD_ICONS, UI_STRINGS, PACKS, GLOSSARY, translateWord, translatePhrase, findBridgeMatches, suggestTransliteration } = window.MuteAidData;
+  const InstantTTS = window.MuteAidInstantTTS || null;
   const NeuralTTS = window.MuteAidNeuralTTS || null;
 
   const STORAGE_KEYS = {
@@ -123,7 +124,8 @@
       attentionFlash: true,
       voiceByLang: {},
       preferNeuralByLang: {},
-      enabledLanguages: LANGUAGES.map(l => l.code),
+      voiceEngineByLang: {}, // 'auto' | 'instant' | 'neural' | 'browser'
+      armenianVariant: 'hy', // 'hy' (Eastern) | 'hyw' (Western)
       pronunciations: DEFAULT_PRONUNCIATIONS
     }, savedSettings),
     phrases: loadJson(STORAGE_KEYS.phrases, null),
@@ -138,45 +140,35 @@
     saveJson(STORAGE_KEYS.phrases, state.phrases);
   }
 
-  const MAX_ACTIVE_LANGS = 3;
-
   function getLang(code) {
     return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
   }
 
-  function isProtectedLang(code) {
+  function isActiveLang(code) {
     return code === state.settings.spokenLang || (state.settings.bilingualBridge && code === state.settings.homeLang);
   }
 
-  function getEnabledLangSet() {
-    const raw = Array.isArray(state.settings.enabledLanguages) && state.settings.enabledLanguages.length
-      ? state.settings.enabledLanguages
-      : LANGUAGES.map(l => l.code);
-    const set = new Set(raw);
-    set.add(state.settings.spokenLang);
-    if (state.settings.bilingualBridge) set.add(state.settings.homeLang);
-    return set;
-  }
-
-  function getVisibleLanguages() {
-    const enabled = getEnabledLangSet();
-    return LANGUAGES.filter(l => enabled.has(l.code));
-  }
-
-  async function cleanLanguageData(langCode, preserveVoiceClips = true) {
+  async function cleanLanguageData(langCode, preserveVoiceClips = true, removePhrases = true) {
     let removedVoice = false;
     if (NeuralTTS && NeuralTTS.isCached(langCode)) {
       await NeuralTTS.deleteCached(langCode);
+      if (state.settings.voiceEngineByLang && state.settings.voiceEngineByLang[langCode] === 'neural') {
+        delete state.settings.voiceEngineByLang[langCode];
+        persistSettings();
+      }
       removedVoice = true;
     }
-    const before = state.phrases.length;
-    state.phrases = state.phrases.filter(p => {
-      if ((p.lang || 'en') !== langCode) return true;
-      if (preserveVoiceClips && p.hasClip) return true;
-      return false;
-    });
-    const removedPhrases = before - state.phrases.length;
-    if (removedPhrases > 0) persistPhrases();
+    let removedPhrases = 0;
+    if (removePhrases) {
+      const before = state.phrases.length;
+      state.phrases = state.phrases.filter(p => {
+        if ((p.lang || 'en') !== langCode) return true;
+        if (preserveVoiceClips && p.hasClip) return true;
+        return false;
+      });
+      removedPhrases = before - state.phrases.length;
+      if (removedPhrases > 0) persistPhrases();
+    }
     return { removedVoice, removedPhrases };
   }
 
@@ -185,7 +177,7 @@
     let phrasesRemoved = 0;
     for (const l of LANGUAGES) {
       if (keepSet.has(l.code)) continue;
-      const res = await cleanLanguageData(l.code, true);
+      const res = await cleanLanguageData(l.code, true, true);
       if (res.removedVoice) voicesRemoved++;
       phrasesRemoved += res.removedPhrases;
     }
@@ -263,13 +255,26 @@
     return `No ${langObj.name} voice is installed in this browser yet. Check your device Accessibility → Spoken Content → Voices settings, try Microsoft Edge on desktop, or tap 🎙️ on any Saved Phrase to record your real voice.`;
   }
 
+  function activeVoiceEngineFor(langCode) {
+    const pref = (state.settings.voiceEngineByLang && state.settings.voiceEngineByLang[langCode]) || 'auto';
+    const hasBrowser = !!pickVoiceForLang(langCode);
+    const hasNeuralCached = !!(NeuralTTS && NeuralTTS.getModelInfo(langCode) && NeuralTTS.isCached(langCode));
+    if (pref === 'neural' && hasNeuralCached) return 'neural';
+    if (pref === 'instant' && InstantTTS) return 'instant';
+    if (pref === 'browser' && hasBrowser) return 'browser';
+    // Smart Auto: use crisp browser voice when available; otherwise use Instant Offline (eSpeak-NG, < 30 ms!)
+    if (hasBrowser) return 'browser';
+    if (InstantTTS) return 'instant';
+    if (hasNeuralCached) return 'neural';
+    return 'browser';
+  }
+
   function shouldUseNeural(langCode) {
-    if (!NeuralTTS || !NeuralTTS.getModelInfo(langCode)) return false;
-    if (!NeuralTTS.isCached(langCode)) return false;
-    const pref = state.settings.preferNeuralByLang && state.settings.preferNeuralByLang[langCode];
-    if (pref === false) return false;
-    if (pref === true) return true;
-    return !pickVoiceForLang(langCode);
+    return activeVoiceEngineFor(langCode) === 'neural';
+  }
+
+  function shouldUseInstant(langCode) {
+    return activeVoiceEngineFor(langCode) === 'instant';
   }
 
   async function startNeuralDownload(langCode, autoSpeakPreview = true) {
@@ -282,10 +287,10 @@
         const modalProg = document.getElementById('sNeuralProg');
         if (modalProg) modalProg.textContent = st.active ? `${st.text} (${st.pct}%)` : (st.text || '');
       });
-      if (!state.settings.preferNeuralByLang) state.settings.preferNeuralByLang = {};
-      state.settings.preferNeuralByLang[langCode] = true;
+      if (!state.settings.voiceEngineByLang) state.settings.voiceEngineByLang = {};
+      state.settings.voiceEngineByLang[langCode] = 'neural';
       persistSettings();
-      showToast(`${getLang(langCode).name} offline neural voice is ready!`);
+      showToast(`${getLang(langCode).name} HD neural voice is ready!`);
       render();
       if (autoSpeakPreview) {
         speakText((PACKS[langCode] || PACKS.en).preview, false);
@@ -417,6 +422,7 @@
     speechRunId++;
     if (speechStepTimer) { clearTimeout(speechStepTimer); speechStepTimer = null; }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (InstantTTS) InstantTTS.stop();
     if (NeuralTTS) NeuralTTS.stop();
     if (state.activeAudio) {
       try { state.activeAudio.pause(); state.activeAudio.currentTime = 0; } catch {}
@@ -461,7 +467,42 @@
     if (state.settings.voiceStyle === 'quiet') { rateMult = 0.88; pitchMult = 0.9; vol = 0.55; }
     if (state.settings.voiceStyle === 'warm') { rateMult = 1.05; pitchMult = 1.08; vol = 1.0; }
 
-    // Prefer built-in In-Browser Offline Neural Voice (Meta MMS ONNX) when installed & active
+    // 1) Instant Offline Voice (eSpeak-NG WASM • ~3 MB • < 30 ms — default whenever browser has no voice for this language!)
+    if (shouldUseInstant(langCode)) {
+      InstantTTS.unlockAudio();
+      state.isSpeaking = true;
+      updateSpeakButton();
+      if (record) recordUtterance(cleaned);
+      try {
+        if (!InstantTTS.isReady()) {
+          showToast(`Loading Instant Offline ${langObj.name} voice (~3 MB, once)...`);
+        }
+        for (const seg of segments) {
+          if (runId !== speechRunId) return;
+          if (seg.pauseBeforeMs > 0) {
+            await new Promise(r => { speechStepTimer = setTimeout(r, seg.pauseBeforeMs); });
+          }
+          if (runId !== speechRunId) return;
+          const effRate = Math.min(1.8, Math.max(0.5, state.settings.speechRate * rateMult * seg.rateFactor));
+          const effPitch = Math.min(1.5, Math.max(0.6, state.settings.pitch * pitchMult));
+          const out = await InstantTTS.synthesize(seg.text, langCode, effRate, effPitch, state.settings.armenianVariant || 'hy');
+          if (runId !== speechRunId) return;
+          await InstantTTS.playPcm(out.samples, out.sampleRate, vol);
+        }
+      } catch (err) {
+        if (runId === speechRunId) {
+          showToast(`Instant offline voice error: ${err.message || err}`);
+        }
+      } finally {
+        if (runId === speechRunId) {
+          state.isSpeaking = false;
+          updateSpeakButton();
+        }
+      }
+      return;
+    }
+
+    // 2) Optional HD Offline Neural Voice (Meta MMS ONNX) when explicitly chosen in Settings
     if (shouldUseNeural(langCode)) {
       NeuralTTS.unlockAudio();
       state.isSpeaking = true;
@@ -885,36 +926,19 @@
     const langBadge = isBridgeActive
       ? `🌐 ${homeObj.flag} → ${spokenObj.flag} ${spokenObj.native}`
       : `🌐 ${spokenObj.flag} ${spokenObj.native}`;
-    const neuralModel = NeuralTTS ? NeuralTTS.getModelInfo(spokenObj.code) : null;
-    const neuralActive = shouldUseNeural(spokenObj.code);
-    const hasBrowserVoice = !!pickVoiceForLang(spokenObj.code);
-    const activeDownload = state.neuralStatus && state.neuralStatus.lang === spokenObj.code ? state.neuralStatus : null;
+    const activeEngine = activeVoiceEngineFor(spokenObj.code);
 
     container.innerHTML = `
       <div class="card">
         <div class="h-strip">
           <button id="btnQuickLang" class="chip lang-pill">${langBadge}</button>
           ${isBridgeActive ? `<button id="btnSwapBridge" class="chip" title="Swap Reading & Speaking languages">⇄</button>` : ''}
-          ${neuralActive ? `<button id="btnNeuralBadge" class="chip active" title="Offline In-Browser Neural Voice Active">🧠 Neural Offline</button>` : ''}
+          ${activeEngine === 'instant' ? `<button id="btnNeuralBadge" class="chip active" title="Instant Offline Voice (eSpeak-NG)">⚡ Instant Offline</button>` : ''}
+          ${activeEngine === 'neural' ? `<button id="btnNeuralBadge" class="chip active" title="HD Neural Offline Voice">🧠 Neural Offline</button>` : ''}
           <button class="chip ${state.settings.voiceStyle === 'normal' ? 'style-active' : ''}" data-style="normal">${s.natural}</button>
           <button class="chip ${state.settings.voiceStyle === 'quiet' ? 'style-active' : ''}" data-style="quiet">${s.quiet}</button>
           <button class="chip ${state.settings.voiceStyle === 'warm' ? 'style-active' : ''}" data-style="warm">${s.warm}</button>
         </div>
-
-        ${neuralModel && !hasBrowserVoice && !neuralActive ? `
-          <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb, var(--primary-container) 55%, var(--surface));border:1px solid var(--border);">
-            <div style="font-size:0.88rem;font-weight:600;">🧠 ${escapeHtml(spokenObj.name)} Offline Neural Voice Available (${neuralModel.sizeLabel})</div>
-            <div class="setting-sub">This browser doesn't include a built-in ${escapeHtml(spokenObj.name)} voice. Download once into your browser cache for free offline speech — works in Edge, Chrome & Safari!</div>
-            ${activeDownload ? `
-              <div style="font-size:0.82rem;color:var(--primary);font-weight:600;">${escapeHtml(activeDownload.text)} (${activeDownload.pct}%)</div>
-              <div style="height:6px;border-radius:4px;background:var(--surface-alt);overflow:hidden;">
-                <div style="height:100%;width:${activeDownload.pct}%;background:var(--primary);transition:width 0.2s;"></div>
-              </div>
-            ` : `
-              <button id="btnQuickNeuralDownload" class="btn-primary" style="height:40px;font-size:0.9rem;">⬇ Download Free Offline ${escapeHtml(spokenObj.name)} Voice</button>
-            `}
-          </div>
-        ` : ''}
 
         <textarea id="composerInput" class="composer-input" dir="${spokenObj.rtl ? 'rtl' : 'ltr'}" placeholder="${s.placeholder}">${escapeHtml(state.inputText)}</textarea>
 
@@ -1365,8 +1389,7 @@
   function openLanguageModal() {
     const homeObj = getLang(state.settings.homeLang);
     const spokenObj = getLang(state.settings.spokenLang);
-    const visibleLangs = getVisibleLanguages();
-    const hiddenCount = LANGUAGES.length - visibleLangs.length;
+    const cachedCount = LANGUAGES.filter(l => NeuralTTS && NeuralTTS.isCached(l.code)).length;
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>🌐 Language & Bilingual Bridge</strong>
@@ -1385,15 +1408,15 @@
           <button id="mSwapLangs" class="btn-outline" style="padding:4px 10px;font-size:0.8rem;">⇄ Swap</button>
         </div>
         <div class="h-strip">
-          ${visibleLangs.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
+          ${LANGUAGES.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
         </div>
       </div>
-      <div class="section-heading">${state.settings.bilingualBridge ? `2. Speaking Language (Voice Output): ${spokenObj.flag} ${spokenObj.native}` : `Spoken Language (${visibleLangs.length} of ${LANGUAGES.length} Shown)`}</div>
+      <div class="section-heading">${state.settings.bilingualBridge ? `2. Speaking Language (All ${LANGUAGES.length} Languages): ${spokenObj.flag} ${spokenObj.native}` : `Spoken Language (All ${LANGUAGES.length} Languages)`}</div>
       <div class="list-stack">
-        ${visibleLangs.map(l => {
-          const hasNeural = NeuralTTS && NeuralTTS.getModelInfo(l.code);
-          const neuralCached = hasNeural && NeuralTTS.isCached(l.code);
-          const tag = neuralCached ? ' • 🧠 Offline Ready' : (hasNeural ? ' • 🧠 Offline Neural' : '');
+        ${LANGUAGES.map(l => {
+          const hasBrowser = !!pickVoiceForLang(l.code);
+          const neuralCached = !!(NeuralTTS && NeuralTTS.isCached(l.code));
+          const tag = neuralCached ? ' • 🧠 Cached' : (!hasBrowser ? ' • ⚡ Instant Offline' : '');
           return `
             <button class="chip ${state.settings.spokenLang === l.code ? 'active' : ''}" style="text-align:left;padding:10px 12px;" data-spokelang="${l.code}">
               ${l.flag} ${l.name}${l.name !== l.native ? ` (${l.native})` : ''}${tag}
@@ -1401,7 +1424,7 @@
           `;
         }).join('')}
       </div>
-      <button id="mOpenCleanup" class="btn-outline" style="width:100%;">🧹 Manage & Clean Up Languages${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</button>
+      <button id="mOpenCleanup" class="btn-outline" style="width:100%;">🧹 Clean Up Offline Storage${cachedCount > 0 ? ` (${cachedCount} heavy voice cached)` : ''}</button>
     `, (sheet) => {
       sheet.querySelector('#mClose').onclick = closeModal;
       sheet.querySelector('#mOpenCleanup').onclick = openLanguageCleanupModal;
@@ -1440,117 +1463,87 @@
   }
 
   function openLanguageCleanupModal() {
-    const enabled = getEnabledLangSet();
-    const cachedCount = LANGUAGES.filter(l => NeuralTTS && NeuralTTS.isCached(l.code)).length;
-    const removablePhrases = state.phrases.filter(p => !enabled.has(p.lang || 'en') && !p.hasClip).length;
-    const removableVoices = LANGUAGES.filter(l => !enabled.has(l.code) && NeuralTTS && NeuralTTS.isCached(l.code)).length;
+    const cachedLangs = LANGUAGES.filter(l => NeuralTTS && NeuralTTS.isCached(l.code));
+    const totalCachedMb = cachedLangs.length * 109;
+    const otherPhrases = state.phrases.filter(p => !isActiveLang(p.lang || 'en') && !p.hasClip).length;
 
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>🧹 Manage Languages & Clean Up (Max ${MAX_ACTIVE_LANGS})</strong>
+        <strong>🧹 Clean Up Offline Storage</strong>
         <button id="mClose" class="icon-btn">✕</button>
       </div>
-      <div class="setting-sub">Keep up to <strong>${MAX_ACTIVE_LANGS} active languages</strong> at once so MuteAid stays clean, fast, and lightweight offline. You can swap any of the ${LANGUAGES.length} languages in or out anytime, and 🎙️ recorded voice clips are always protected.</div>
+      <div class="setting-sub">All ${LANGUAGES.length} languages always stay freely selectable anytime. Use this tool to remove heavy cached neural voices (109 MB each) or extra starter phrases you don't need — 🎙️ recorded real-voice clips are always protected.</div>
 
       <div class="card" style="padding:10px;gap:8px;background:color-mix(in srgb, var(--primary-container) 45%, var(--surface));">
-        <div class="setting-title">${enabled.size} of ${MAX_ACTIVE_LANGS} max active (${LANGUAGES.length} available) • ${cachedCount} offline neural voice${cachedCount === 1 ? '' : 's'} cached</div>
+        <div class="setting-title">${cachedLangs.length} heavy neural voice${cachedLangs.length === 1 ? '' : 's'} cached (~${totalCachedMb} MB) • ${state.phrases.length} saved phrases total</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="cKeepActive" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✨ Keep Only Active & Clean</button>
-          <button id="cTrimThree" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✂️ Trim to Top ${MAX_ACTIVE_LANGS} & Clean</button>
+          ${cachedLangs.length > 0 ? `<button id="cClearAllNeural" class="btn-primary" style="flex:1;min-width:160px;height:40px;font-size:0.86rem;">🗑️ Remove All Heavy 109 MB Voices (Switch to ⚡ Instant)</button>` : ''}
+          <button id="cCleanOther" class="btn-outline" style="flex:1;min-width:160px;font-size:0.84rem;padding:8px 10px;">🧹 Clean Unused Phrases (${otherPhrases})</button>
         </div>
-        <button id="cCleanUnused" class="btn-primary" style="height:40px;font-size:0.88rem;">
-          🧹 Clean Up Unchecked Languages (${removableVoices} voice${removableVoices === 1 ? '' : 's'}, ${removablePhrases} phrase${removablePhrases === 1 ? '' : 's'})
-        </button>
       </div>
 
-      <div class="section-heading">Pick Up to ${MAX_ACTIVE_LANGS} Active Languages (${enabled.size}/${MAX_ACTIVE_LANGS})</div>
+      <div class="section-heading">Per-Language Storage (All ${LANGUAGES.length} Languages Stay Selectable)</div>
       <div class="list-stack">
         ${LANGUAGES.map(l => {
-          const isOn = enabled.has(l.code);
-          const isProt = isProtectedLang(l.code);
+          const active = isActiveLang(l.code);
           const phraseCount = state.phrases.filter(p => (p.lang || 'en') === l.code).length;
           const clipCount = state.phrases.filter(p => (p.lang || 'en') === l.code && p.hasClip).length;
           const hasCachedVoice = !!(NeuralTTS && NeuralTTS.isCached(l.code));
-          const canClean = !isProt && (hasCachedVoice || (phraseCount - clipCount) > 0);
+          const hasRemovablePhrases = (phraseCount - clipCount) > 0;
+          if (!active && !phraseCount && !hasCachedVoice) return '';
           return `
             <div class="phrase-card" style="padding:8px 10px;">
-              <input type="checkbox" data-ltoggle="${l.code}" ${isOn ? 'checked' : ''} ${isProt ? 'disabled' : ''} />
               <div class="phrase-body">
                 <div class="phrase-text">${l.flag} ${l.name}${l.name !== l.native ? ` (${l.native})` : ''}</div>
                 <div class="badge-row">
-                  ${isProt ? '<span class="badge bank">Active</span>' : (!isOn ? '<span class="badge">Hidden</span>' : '')}
+                  ${active ? '<span class="badge bank">Currently Active</span>' : ''}
                   ${phraseCount > 0 ? `<span class="badge">📑 ${phraseCount} phrase${phraseCount === 1 ? '' : 's'}</span>` : ''}
                   ${clipCount > 0 ? `<span class="badge bank">🎙️ ${clipCount} clip${clipCount === 1 ? '' : 's'}</span>` : ''}
-                  ${hasCachedVoice ? '<span class="badge lang">🧠 109 MB cached</span>' : ''}
+                  ${hasCachedVoice ? '<span class="badge lang">🧠 109 MB Neural Cached</span>' : ''}
                 </div>
               </div>
-              ${canClean ? `<button class="icon-btn" data-lclean="${l.code}" title="Remove cached voice & phrases for ${l.name}">🗑️</button>` : ''}
+              ${hasCachedVoice ? `<button class="btn-outline" style="padding:5px 8px;font-size:0.78rem;" data-lcleanvoice="${l.code}">🗑️ Voice</button>` : ''}
+              ${hasRemovablePhrases ? `<button class="icon-btn" data-lclean="${l.code}" title="Remove phrases for ${l.name}">🗑️</button>` : ''}
             </div>
           `;
-        }).join('')}
+        }).join('') || '<div class="card"><span class="setting-sub">Storage is completely clean!</span></div>'}
       </div>
     `, (sheet) => {
       sheet.querySelector('#mClose').onclick = closeModal;
-      sheet.querySelector('#cKeepActive').onclick = async () => {
-        const keep = new Set([state.settings.spokenLang]);
-        if (state.settings.bilingualBridge) keep.add(state.settings.homeLang);
-        state.settings.enabledLanguages = [...keep];
-        persistSettings();
-        const res = await cleanupUnusedLanguages(keep);
-        showToast(`Kept ${keep.size} active language${keep.size === 1 ? '' : 's'} (cleaned ${res.voicesRemoved} voice, ${res.phrasesRemoved} phrases)`);
-        render();
-        openLanguageCleanupModal();
-      };
-      sheet.querySelector('#cTrimThree').onclick = async () => {
-        const keep = new Set([state.settings.spokenLang]);
-        if (state.settings.bilingualBridge) keep.add(state.settings.homeLang);
-        for (const c of getEnabledLangSet()) {
-          if (keep.size >= MAX_ACTIVE_LANGS) break;
-          keep.add(c);
+      const clearNeuralBtn = sheet.querySelector('#cClearAllNeural');
+      if (clearNeuralBtn) clearNeuralBtn.onclick = async () => {
+        let removed = 0;
+        for (const l of cachedLangs) {
+          const r = await cleanLanguageData(l.code, true, false);
+          if (r.removedVoice) removed++;
         }
-        state.settings.enabledLanguages = [...keep];
-        persistSettings();
-        const res = await cleanupUnusedLanguages(keep);
-        showToast(`Trimmed to ${keep.size} active languages (cleaned ${res.voicesRemoved} voice, ${res.phrasesRemoved} phrases)`);
+        showToast(`Removed ${removed} heavy neural voice(s) — now using ⚡ Instant Offline Voice!`);
         render();
         openLanguageCleanupModal();
       };
-      sheet.querySelector('#cCleanUnused').onclick = async () => {
-        const res = await cleanupUnusedLanguages(getEnabledLangSet());
+      sheet.querySelector('#cCleanOther').onclick = async () => {
+        const keep = new Set([state.settings.spokenLang]);
+        if (state.settings.bilingualBridge) keep.add(state.settings.homeLang);
+        const res = await cleanupUnusedLanguages(keep);
         if (!res.voicesRemoved && !res.phrasesRemoved) {
-          showToast('Already clean! Uncheck languages below first to remove their cached data.');
+          showToast('Already clean — no unused voices or starter phrases found!');
         } else {
-          showToast(`Cleaned ${res.voicesRemoved} offline voice(s) and ${res.phrasesRemoved} unused phrase(s)!`);
+          showToast(`Cleaned ${res.voicesRemoved} voice(s) and ${res.phrasesRemoved} unused phrase(s)!`);
         }
         render();
         openLanguageCleanupModal();
       };
-      sheet.querySelectorAll('[data-ltoggle]').forEach(chk => chk.onchange = () => {
-        const code = chk.dataset.ltoggle;
-        const set = getEnabledLangSet();
-        if (chk.checked) {
-          if (set.size >= MAX_ACTIVE_LANGS) {
-            chk.checked = false;
-            showToast(`Max ${MAX_ACTIVE_LANGS} active languages at once — uncheck one first to swap!`);
-            return;
-          }
-          set.add(code);
-        } else if (!isProtectedLang(code)) {
-          set.delete(code);
-        }
-        state.settings.enabledLanguages = [...set];
-        persistSettings();
+      sheet.querySelectorAll('[data-lcleanvoice]').forEach(btn => btn.onclick = async () => {
+        const code = btn.dataset.lcleanvoice;
+        await cleanLanguageData(code, true, false);
+        showToast(`Removed 109 MB ${getLang(code).name} voice — switched to ⚡ Instant Offline!`);
         render();
         openLanguageCleanupModal();
       });
       sheet.querySelectorAll('[data-lclean]').forEach(btn => btn.onclick = async () => {
         const code = btn.dataset.lclean;
-        const res = await cleanLanguageData(code, true);
-        const set = getEnabledLangSet();
-        if (!isProtectedLang(code)) set.delete(code);
-        state.settings.enabledLanguages = [...set];
-        persistSettings();
-        showToast(`Removed ${getLang(code).name}: ${res.removedVoice ? '1 cached voice, ' : ''}${res.removedPhrases} phrase(s)`);
+        const res = await cleanLanguageData(code, true, true);
+        showToast(`Cleaned ${getLang(code).name}: ${res.removedVoice ? '1 voice, ' : ''}${res.removedPhrases} phrase(s)`);
         render();
         openLanguageCleanupModal();
       });
@@ -1589,9 +1582,10 @@
       .sort((a, b) => scoreVoice(b, langObj.bcp47) - scoreVoice(a, langObj.bcp47));
     const activeVoiceName = state.settings.voiceByLang[langCode] || '';
     const autoVoice = pickVoiceForLang(langCode);
+    const activeEngine = activeVoiceEngineFor(langCode);
+    const enginePref = (state.settings.voiceEngineByLang && state.settings.voiceEngineByLang[langCode]) || 'auto';
     const neuralModel = NeuralTTS ? NeuralTTS.getModelInfo(langCode) : null;
     const neuralCached = neuralModel && NeuralTTS.isCached(langCode);
-    const neuralActive = shouldUseNeural(langCode);
     const neuralDl = state.neuralStatus && state.neuralStatus.lang === langCode ? state.neuralStatus : null;
 
     openModal(`
@@ -1601,31 +1595,29 @@
       </div>
 
       <div class="section-heading">Voice & Speech (${langObj.flag} ${langObj.name})</div>
-      ${neuralModel ? `
-        <div class="card" style="padding:10px;gap:8px;background:color-mix(in srgb, var(--primary-container) 50%, var(--surface));">
-          <div class="setting-title">🧠 Built-In Offline Neural Voice: ${escapeHtml(neuralModel.name)}</div>
-          <div class="setting-sub">Runs 100% locally in your browser (Edge, Chrome, Safari) with zero accounts or servers — cached offline after one ${neuralModel.sizeLabel} download.</div>
-          <div id="sNeuralProg" class="setting-sub" style="color:var(--primary);font-weight:600;">${neuralDl ? `${escapeHtml(neuralDl.text)} (${neuralDl.pct}%)` : (neuralCached ? '✅ Downloaded & cached offline in this browser' : '')}</div>
+      <div class="card" style="padding:10px;gap:8px;background:color-mix(in srgb, var(--primary-container) 50%, var(--surface));">
+        <div class="setting-title">⚡ Voice Engine: ${activeEngine === 'instant' ? 'Instant Offline (eSpeak-NG • < 30 ms)' : activeEngine === 'neural' ? 'HD Offline Neural (Meta MMS)' : 'Browser / Device Voice'}</div>
+        <div class="h-strip">
+          <button class="chip ${enginePref === 'auto' ? 'active' : ''}" data-vengine="auto">Smart Auto</button>
+          <button class="chip ${enginePref === 'instant' ? 'active' : ''}" data-vengine="instant">⚡ Instant Offline (~3 MB)</button>
+          ${neuralCached ? `<button class="chip ${enginePref === 'neural' ? 'active' : ''}" data-vengine="neural">🧠 HD Neural (Slow)</button>` : ''}
+        </div>
+        ${langCode === 'hy' ? `
+          <div class="setting-sub">Armenian Dialect (Instant Offline):</div>
+          <div class="h-strip">
+            <button class="chip ${(state.settings.armenianVariant || 'hy') === 'hy' ? 'active' : ''}" data-hyvar="hy">🇦🇲 Eastern Armenian (hy)</button>
+            <button class="chip ${state.settings.armenianVariant === 'hyw' ? 'active' : ''}" data-hyvar="hyw">🇦🇲 Western Armenian (hyw)</button>
+          </div>
+        ` : ''}
+        ${neuralModel ? `
+          <div id="sNeuralProg" class="setting-sub" style="color:var(--primary);font-weight:600;">${neuralDl ? `${escapeHtml(neuralDl.text)} (${neuralDl.pct}%)` : (neuralCached ? '🧠 Heavy 109 MB neural pack is cached (optional — Instant Offline is much faster in browsers!)' : '')}</div>
           ${neuralCached ? `
-            <label class="setting-row">
-              <span class="setting-sub">Use Offline Neural Voice for ${escapeHtml(langObj.name)}</span>
-              <input id="sUseNeural" type="checkbox" ${neuralActive ? 'checked' : ''} />
-            </label>
-            <div style="display:flex;gap:8px;">
-              <button id="sTestNeural" class="btn-primary" style="flex:1;height:38px;font-size:0.88rem;">🔊 Test Neural Voice</button>
-              <button id="sDelNeural" class="btn-outline" style="height:38px;font-size:0.85rem;">🗑️ Delete</button>
-            </div>
+            <button id="sDelNeural" class="btn-outline" style="height:36px;font-size:0.82rem;">🗑️ Delete 109 MB Neural Cache (Free Space)</button>
           ` : `
-            <button id="sDlNeural" class="btn-primary" style="height:40px;font-size:0.9rem;" ${neuralDl ? 'disabled' : ''}>${neuralDl ? 'Downloading...' : `⬇ Download Free Offline Voice (${neuralModel.sizeLabel})`}</button>
+            <button id="sDlNeural" class="btn-outline" style="height:36px;font-size:0.82rem;" ${neuralDl ? 'disabled' : ''}>${neuralDl ? 'Downloading...' : `Optional: Download HD Neural (${neuralModel.sizeLabel}, slower in browser)`}</button>
           `}
-        </div>
-      ` : ''}
-      ${!langVoices.length && !neuralCached ? `
-        <div class="card" style="padding:10px;background:color-mix(in srgb, var(--secondary-container) 55%, var(--surface));">
-          <div class="setting-title">⚠️ No ${escapeHtml(langObj.name)} browser voice installed</div>
-          <div class="setting-sub">${escapeHtml(missingVoiceHint(langCode))}</div>
-        </div>
-      ` : ''}
+        ` : ''}
+      </div>
       <select id="sVoice">
         <option value="">Auto Best Voice${autoVoice ? ` (${escapeHtml(autoVoice.name)})` : ' (None installed for ' + escapeHtml(langObj.name) + ')'}</option>
         ${voiceOptions.map(v => `<option value="${escapeAttr(v.name)}" ${v.name === activeVoiceName ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
@@ -1697,8 +1689,8 @@
       </div>
       <label class="setting-row"><span class="setting-title">Visual Screen Flash on Alert</span><input id="sFlash" type="checkbox" ${state.settings.attentionFlash ? 'checked' : ''} /></label>
 
-      <div class="section-heading">Languages & Storage Cleanup</div>
-      <button id="sOpenCleanup" class="btn-outline" style="width:100%;">🧹 Manage Languages & Clean Up Storage (${getVisibleLanguages().length} of ${LANGUAGES.length} shown)</button>
+      <div class="section-heading">Offline Storage Cleanup</div>
+      <button id="sOpenCleanup" class="btn-outline" style="width:100%;">🧹 Clean Up Downloaded Voices & Phrases</button>
 
       <div class="section-heading">Personal Vocabulary & Guide</div>
       <div style="display:flex;gap:8px;">
@@ -1709,6 +1701,20 @@
       <a href="privacy-policy.html" target="_blank" class="btn-outline" style="text-decoration:none;">🛡️ Privacy Policy (Zero Data Collected)</a>
     `, (sheet) => {
       sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelectorAll('[data-vengine]').forEach(b => b.onclick = () => {
+        if (!state.settings.voiceEngineByLang) state.settings.voiceEngineByLang = {};
+        state.settings.voiceEngineByLang[langCode] = b.dataset.vengine;
+        persistSettings();
+        render();
+        openSettingsModal();
+        speakText((PACKS[langCode] || PACKS.en).preview, false);
+      });
+      sheet.querySelectorAll('[data-hyvar]').forEach(b => b.onclick = () => {
+        state.settings.armenianVariant = b.dataset.hyvar;
+        persistSettings();
+        openSettingsModal();
+        speakText((PACKS.hy || PACKS.en).preview, false);
+      });
       const dlNeuralBtn = sheet.querySelector('#sDlNeural');
       if (dlNeuralBtn) dlNeuralBtn.onclick = async () => {
         dlNeuralBtn.disabled = true;
@@ -1716,24 +1722,14 @@
         await startNeuralDownload(langCode, true);
         openSettingsModal();
       };
-      const useNeuralChk = sheet.querySelector('#sUseNeural');
-      if (useNeuralChk) useNeuralChk.onchange = (e) => {
-        if (!state.settings.preferNeuralByLang) state.settings.preferNeuralByLang = {};
-        state.settings.preferNeuralByLang[langCode] = e.target.checked;
-        persistSettings();
-        render();
-      };
-      const testNeuralBtn = sheet.querySelector('#sTestNeural');
-      if (testNeuralBtn) testNeuralBtn.onclick = () => {
-        if (!state.settings.preferNeuralByLang) state.settings.preferNeuralByLang = {};
-        state.settings.preferNeuralByLang[langCode] = true;
-        persistSettings();
-        speakText((PACKS[langCode] || PACKS.en).preview, false);
-      };
       const delNeuralBtn = sheet.querySelector('#sDelNeural');
       if (delNeuralBtn) delNeuralBtn.onclick = async () => {
         await NeuralTTS.deleteCached(langCode);
-        showToast(`Deleted cached ${langObj.name} voice`);
+        if (state.settings.voiceEngineByLang && state.settings.voiceEngineByLang[langCode] === 'neural') {
+          delete state.settings.voiceEngineByLang[langCode];
+          persistSettings();
+        }
+        showToast(`Deleted 109 MB ${langObj.name} cache — switched to ⚡ Instant Offline!`);
         render();
         openSettingsModal();
       };
