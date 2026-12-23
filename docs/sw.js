@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muteaid-pwa-v2.0.10';
+const CACHE_NAME = 'muteaid-pwa-v2.0.11';
 const ASSETS = [
   './',
   './index.html',

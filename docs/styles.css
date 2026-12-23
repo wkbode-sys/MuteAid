@@ -60,6 +60,7 @@ body.large-print { font-size: 19px; }
 
 /* Top Bar */
 .topbar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -150,15 +151,20 @@ body.large-print { font-size: 19px; }
 /* Main scroll container */
 .main-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 10px 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
+.main-content > *, .modal-sheet > * {
+  flex-shrink: 0;
+}
 
 /* Cards */
 .card {
+  flex-shrink: 0;
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--outline) 50%, transparent);
   border-radius: var(--radius);
@@ -170,13 +176,17 @@ body.large-print { font-size: 19px; }
 
 /* Horizontal pill strips */
 .h-strip {
+  flex-shrink: 0;
   display: flex;
+  align-items: center;
   gap: 6px;
   overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding: 2px 0 4px;
 }
-.h-strip::-webkit-scrollbar { display: none; }
+.h-strip::-webkit-scrollbar { height: 4px; }
+.h-strip::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 4px; }
 
 .chip {
   flex-shrink: 0;
@@ -430,6 +440,7 @@ body.large-print .phrase-text { font-size: 1.25rem; }
 
 /* Bottom Navigation */
 .bottom-nav {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background: var(--surface);
