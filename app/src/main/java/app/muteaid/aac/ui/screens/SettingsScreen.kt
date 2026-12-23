@@ -149,7 +149,6 @@ fun SettingsScreen(
         ) {
             // 1. Languages, Bilingual Bridge & Contextual Profiles
             SettingsSectionCard(title = strings.settingsLanguagesTitle) {
-                val visibleLangs = settings.visibleLanguages()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -162,7 +161,7 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onOpenLanguageCleanup) {
-                        Text("🧹 Manage (${visibleLangs.size}/3)", fontWeight = FontWeight.SemiBold)
+                        Text("🧹 Clean Storage", fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Row(
@@ -171,7 +170,7 @@ fun SettingsScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    visibleLangs.forEach { lang ->
+                    AppLanguage.entries.forEach { lang ->
                         FilterChip(
                             selected = settings.spokenLanguage == lang,
                             onClick = { onSetSpokenLanguage(lang) },
@@ -199,7 +198,7 @@ fun SettingsScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        visibleLangs.forEach { lang ->
+                        AppLanguage.entries.forEach { lang ->
                             FilterChip(
                                 selected = settings.homeLanguage == lang,
                                 onClick = { onSetHomeLanguage(lang) },
@@ -213,7 +212,7 @@ fun SettingsScreen(
                     onClick = onOpenLanguageCleanup,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("🧹 Manage Languages & Clean Up Storage (Max 3 Active)")
+                    Text("🧹 Clean Up Downloaded Voices & Phrases")
                 }
 
                 SettingsToggleRow(
