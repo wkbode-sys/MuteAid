@@ -131,14 +131,15 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
                 }
                 val engine = offlineTts ?: return@launch
                 val clampedSpeed = speed.coerceIn(0.5f, 2.0f)
+                val preparedText = prepareTextForPack(text, pack)
                 var audio = engine.generate(
-                    text = text,
+                    text = preparedText,
                     sid = pack.speakerId,
                     speed = clampedSpeed
                 )
                 // Some espeak-ng builds drop text containing zero-width joiners (Persian ZWNJ); retry cleaned if empty
-                if (audio.samples.isEmpty() && (text.contains('\u200C') || text.contains('\u200D'))) {
-                    val normalized = text.replace('\u200C', ' ').replace('\u200D', ' ')
+                if (audio.samples.isEmpty() && (preparedText.contains('\u200C') || preparedText.contains('\u200D'))) {
+                    val normalized = preparedText.replace('\u200C', ' ').replace('\u200D', ' ')
                     audio = engine.generate(text = normalized, sid = pack.speakerId, speed = clampedSpeed)
                 }
                 val samples = audio.samples
@@ -239,5 +240,64 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
         stop()
         releaseModel()
         scope.cancel()
+    }
+
+    private fun prepareTextForPack(text: String, pack: NeuralPackCatalogItem): String {
+        val trimmed = text.trim()
+        if (pack.kind != NeuralPackKind.MMS_VITS) return trimmed
+        return when (pack.languageCode.lowercase()) {
+            "hy" -> trimmed
+                .replace("և", "եւ")
+                .replace("Եւ", "եւ")
+                .replace(Regex("[։՝՞՜]"), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+            "am" -> ethiopicToLatin(trimmed)
+                .replace(Regex("\\s+"), " ")
+                .trim()
+            else -> trimmed
+        }
+    }
+
+    private fun ethiopicToLatin(text: String): String {
+        val sb = StringBuilder(text.length * 2)
+        for (ch in text) {
+            val cp = ch.code
+            if (cp in 0x1200..0x1357) {
+                val base = cp - (cp % 8)
+                val order = cp % 8
+                val cons = ETHIOPIC_BASE[base]
+                if (cons != null) {
+                    if (cons.isEmpty()) {
+                        sb.append(ETHIOPIC_VOWEL_ONLY.getOrElse(order) { "a" })
+                    } else if (base == 0x1200 || base == 0x1210 || base == 0x1280) {
+                        sb.append(cons)
+                        sb.append(if (order == 0) "a" else ETHIOPIC_VOWELS.getOrElse(order) { "" })
+                    } else {
+                        sb.append(cons)
+                        sb.append(ETHIOPIC_VOWELS.getOrElse(order) { "" })
+                    }
+                    continue
+                }
+            }
+            if (cp == 0x1361 || cp == 0x1362 || cp == 0x1363) sb.append(' ') else sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    companion object {
+        private val ETHIOPIC_BASE = mapOf(
+            0x1200 to "h", 0x1208 to "l", 0x1210 to "h", 0x1218 to "m", 0x1220 to "s",
+            0x1228 to "r", 0x1230 to "s", 0x1238 to "sh", 0x1240 to "q", 0x1248 to "qw",
+            0x1250 to "q", 0x1258 to "qw", 0x1260 to "b", 0x1268 to "v", 0x1270 to "t",
+            0x1278 to "ch", 0x1280 to "h", 0x1288 to "hw", 0x1290 to "n", 0x1298 to "ny",
+            0x12A0 to "", 0x12A8 to "k", 0x12B0 to "kw", 0x12B8 to "h", 0x12C0 to "hw",
+            0x12C8 to "w", 0x12D0 to "", 0x12D8 to "z", 0x12E0 to "zh", 0x12E8 to "y",
+            0x12F0 to "d", 0x12F8 to "j", 0x1300 to "j", 0x1308 to "g", 0x1310 to "gw",
+            0x1318 to "g", 0x1320 to "t", 0x1328 to "ch", 0x1330 to "p", 0x1338 to "ts",
+            0x1340 to "ts", 0x1348 to "f", 0x1350 to "p"
+        )
+        private val ETHIOPIC_VOWELS = arrayOf("e", "u", "i", "a", "e", "", "o", "wa")
+        private val ETHIOPIC_VOWEL_ONLY = arrayOf("a", "u", "i", "a", "e", "e", "o", "wa")
     }
 }

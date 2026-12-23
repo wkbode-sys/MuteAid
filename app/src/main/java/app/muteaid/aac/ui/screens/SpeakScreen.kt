@@ -96,6 +96,7 @@ fun SpeakScreen(
     onPunctuationTapped: (String) -> Unit,
     onVoiceStyleSelected: (VoiceStyleTag) -> Unit,
     onOpenLanguageSheet: () -> Unit,
+    onSwapBridgeLanguages: () -> Unit,
     onStopListeningMode: () -> Unit,
     onBoostVolume: () -> Unit,
     modifier: Modifier = Modifier
@@ -246,6 +247,22 @@ fun SpeakScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    if (settings.bilingualBridgeMode && homeLang != spokenLang) {
+                        Surface(
+                            onClick = onSwapBridgeLanguages,
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "⇄",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }
                     }

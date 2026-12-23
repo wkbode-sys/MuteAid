@@ -75,6 +75,79 @@ class NeuralModelManager(private val context: Context) {
     suspend fun downloadPack(item: NeuralPackCatalogItem): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             val targetDir = packDir(item.id)
+
+            // Direct ONNX + tokens.txt download (used by Meta MMS VITS models like Armenian & Amharic)
+            if (item.kind == NeuralPackKind.MMS_VITS && item.tokensUrl.isNotBlank()) {
+                val stagingDir = File(context.cacheDir, "${item.id}_staging")
+                if (stagingDir.exists()) stagingDir.deleteRecursively()
+                stagingDir.mkdirs()
+
+                _downloadProgress.value = PackDownloadProgress(
+                    packId = item.id,
+                    progress = 0.02f,
+                    statusText = "Downloading ${item.displayName} dictionary..."
+                )
+                val tokConn = openRedirectableConnection(item.tokensUrl)
+                tokConn.inputStream.use { input ->
+                    FileOutputStream(File(stagingDir, "tokens.txt")).use { output -> input.copyTo(output) }
+                }
+                tokConn.disconnect()
+
+                _downloadProgress.value = PackDownloadProgress(
+                    packId = item.id,
+                    progress = 0.05f,
+                    statusText = "Connecting to download ${item.displayName}..."
+                )
+                val modelConn = openRedirectableConnection(item.downloadUrl)
+                val totalBytes = modelConn.contentLengthLong.coerceAtLeast(-1L)
+                var downloaded = 0L
+                modelConn.inputStream.use { input ->
+                    FileOutputStream(File(stagingDir, "model.onnx")).use { output ->
+                        val buf = ByteArray(16 * 1024)
+                        var read: Int
+                        var lastEmit = 0L
+                        while (input.read(buf).also { read = it } != -1) {
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmit > 150) {
+                                lastEmit = now
+                                val pct = if (totalBytes > 0) {
+                                    (0.05f + 0.90f * (downloaded.toFloat() / totalBytes.toFloat())).coerceIn(0.05f, 0.95f)
+                                } else -1f
+                                val mbDone = downloaded / (1024f * 1024f)
+                                val mbLabel = if (totalBytes > 0) {
+                                    String.format("%.1f / %.1f MB", mbDone, totalBytes / (1024f * 1024f))
+                                } else {
+                                    String.format("%.1f MB", mbDone)
+                                }
+                                _downloadProgress.value = PackDownloadProgress(
+                                    packId = item.id,
+                                    progress = pct,
+                                    statusText = "Downloading ${item.displayName} ($mbLabel)..."
+                                )
+                            }
+                        }
+                    }
+                }
+                modelConn.disconnect()
+
+                if (targetDir.exists()) targetDir.deleteRecursively()
+                targetDir.mkdirs()
+                File(stagingDir, "tokens.txt").copyTo(File(targetDir, "tokens.txt"), overwrite = true)
+                File(stagingDir, "model.onnx").copyTo(File(targetDir, "model.onnx"), overwrite = true)
+                stagingDir.deleteRecursively()
+
+                if (!isPackDirectoryReady(targetDir, item.kind)) {
+                    targetDir.deleteRecursively()
+                    error("Downloaded ONNX voice files were incomplete.")
+                }
+
+                refreshInstalled()
+                _downloadProgress.value = null
+                return@runCatching targetDir
+            }
+
             val tempArchive = File(context.cacheDir, "${item.id}.tar.bz2")
             if (tempArchive.exists()) tempArchive.delete()
 
@@ -412,6 +485,28 @@ class NeuralModelManager(private val context: Context) {
                 sizeMb = 20,
                 downloadUrl = "${TTS_BASE}vits-piper-ru_RU-irina-medium-int8.tar.bz2",
                 description = "Offline Russian Piper neural voice"
+            ),
+            NeuralPackCatalogItem(
+                id = "vits-mms-hyw",
+                displayName = "Armenian (Հայերեն) • Meta MMS Neural",
+                languageCode = "hy",
+                localeTag = "hy-AM",
+                kind = NeuralPackKind.MMS_VITS,
+                sizeMb = 109,
+                downloadUrl = "https://huggingface.co/willwade/mms-tts-multilingual-models-onnx/resolve/main/hyw/model.onnx",
+                tokensUrl = "https://huggingface.co/willwade/mms-tts-multilingual-models-onnx/resolve/main/hyw/tokens.txt",
+                description = "100% offline Armenian neural voice (Meta MMS VITS)"
+            ),
+            NeuralPackCatalogItem(
+                id = "vits-mms-amh",
+                displayName = "Amharic (አማርኛ) • Meta MMS Neural",
+                languageCode = "am",
+                localeTag = "am-ET",
+                kind = NeuralPackKind.MMS_VITS,
+                sizeMb = 109,
+                downloadUrl = "https://huggingface.co/hadamard-2/mms-tts-amh-onnx/resolve/main/model.onnx",
+                tokensUrl = "https://huggingface.co/hadamard-2/mms-tts-amh-onnx/resolve/main/tokens.txt",
+                description = "100% offline Amharic neural voice (Meta MMS VITS)"
             ),
             NeuralPackCatalogItem(
                 id = "vits-piper-fa_IR-amir-medium-int8",

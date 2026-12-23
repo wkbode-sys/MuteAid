@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import app.muteaid.aac.data.MultilingualData
 import app.muteaid.aac.model.AppLanguage
 import app.muteaid.aac.model.AppSettings
 import app.muteaid.aac.model.SavedPhrase
@@ -289,9 +290,15 @@ fun SavedPhrasesScreen(
                 ) {
                     items(filtered, key = { it.id }) { phrase ->
                         val isThisRecording = isRecordingBankClip && recordingPhraseId == phrase.id
+                        val phraseLang = AppLanguage.fromCode(phrase.languageCode)
+                        val bridgeSubtitle = if (settings.bilingualBridgeMode && settings.homeLanguage != phraseLang) {
+                            phrase.secondaryLabel ?: MultilingualData.translatePhrase(phrase.text, phraseLang, settings.homeLanguage)
+                        } else null
                         SavedPhraseCard(
                             phrase = phrase,
                             spokenLanguage = settings.spokenLanguage,
+                            bridgeSubtitle = bridgeSubtitle,
+                            homeLanguage = settings.homeLanguage,
                             showLanguageBadge = availableLanguages.size > 1 && selectedLangFilter == "ALL",
                             largePrint = large,
                             isRecording = isThisRecording,
@@ -342,6 +349,8 @@ fun SavedPhrasesScreen(
 private fun SavedPhraseCard(
     phrase: SavedPhrase,
     spokenLanguage: AppLanguage,
+    bridgeSubtitle: String?,
+    homeLanguage: AppLanguage,
     showLanguageBadge: Boolean,
     largePrint: Boolean,
     isRecording: Boolean,
@@ -388,6 +397,14 @@ private fun SavedPhraseCard(
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (!bridgeSubtitle.isNullOrBlank()) {
+                    Text(
+                        text = "${homeLanguage.flag} $bridgeSubtitle",
+                        fontFamily = fontFamilyForText(bridgeSubtitle, homeLanguage),
+                        fontSize = if (largePrint) 16.sp else 13.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

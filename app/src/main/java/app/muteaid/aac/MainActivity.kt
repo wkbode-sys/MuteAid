@@ -371,6 +371,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                         onPunctuationTapped = viewModel::onPunctuationTapped,
                         onVoiceStyleSelected = viewModel::setVoiceStyle,
                         onOpenLanguageSheet = { showLanguageDialog = true },
+                        onSwapBridgeLanguages = viewModel::swapBridgeLanguages,
                         onStopListeningMode = viewModel::stopListeningMode,
                         onBoostVolume = viewModel::boostVolume,
                         modifier = Modifier.padding(innerPadding)
@@ -486,6 +487,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 },
                 onSelectHomeLanguage = viewModel::setHomeLanguage,
                 onToggleBridge = viewModel::setBilingualBridgeMode,
+                onSwapBridgeLanguages = viewModel::swapBridgeLanguages,
                 onSelectProfile = {
                     viewModel.activateProfile(it)
                     showLanguageDialog = false
@@ -511,6 +513,7 @@ private fun QuickLanguageProfileDialog(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectHomeLanguage: (AppLanguage) -> Unit,
     onToggleBridge: (Boolean) -> Unit,
+    onSwapBridgeLanguages: () -> Unit,
     onSelectProfile: (CommunicationProfile) -> Unit,
     onOpenVoicePacks: () -> Unit,
     onDismiss: () -> Unit
@@ -559,7 +562,7 @@ private fun QuickLanguageProfileDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Bilingual Bridge Mode", fontWeight = FontWeight.Medium)
                             Text(
-                                text = "Show ${homeLanguage.englishName} labels on ${activeLanguage.englishName} tiles",
+                                text = "Read menus & subtitles in ${homeLanguage.englishName}, speak in ${activeLanguage.englishName}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -567,6 +570,20 @@ private fun QuickLanguageProfileDialog(
                         Switch(checked = bilingualBridge, onCheckedChange = onToggleBridge)
                     }
                     if (bilingualBridge) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "1. Reading Language (${homeLanguage.flag} ${homeLanguage.nativeName})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            TextButton(onClick = onSwapBridgeLanguages) {
+                                Text("⇄ Swap", fontWeight = FontWeight.Bold)
+                            }
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -584,7 +601,7 @@ private fun QuickLanguageProfileDialog(
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                     Text(
-                        text = "Spoken Output Language (12 Languages)",
+                        text = if (bilingualBridge) "2. Speaking Language (13 Languages)" else "Spoken Output Language (13 Languages)",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )

@@ -123,6 +123,93 @@ object MultilingualData {
         AppLanguage.PERSIAN to fa
     )
 
+    private val BRIDGE_PHRASES: List<Map<AppLanguage, String>> = listOf(
+        concept(
+            "I have lost my voice, so I'm using this app to speak.",
+            "Ik ben mijn stem kwijt, dus ik gebruik deze app om te spreken.",
+            "J'ai perdu ma voix, j'utilise cette application pour parler.",
+            "Ich habe meine Stimme verloren und nutze diese App zum Sprechen.",
+            "Perdi minha voz, estou usando este aplicativo para falar.",
+            "Ho perso la voce, uso questa app per parlare.",
+            "Я потерял голос и использую это приложение, чтобы говорить.",
+            "Ես կորցրել եմ ձայնս և օգտագործում եմ այս հավելվածը խոսելու համար։",
+            "ድምፄ ስለጠፋ ለመናገር ይህን መተግበሪያ እየተጠቀምኩ ነው።",
+            "我失声了，正在用这个软件说话。",
+            "声が出ないので、このアプリで話しています。",
+            "Sesimi kaybettim, konuşmak için bu uygulamayı kullanıyorum.",
+            "صدایم گرفته است و برای صحبت از این برنامه استفاده می‌کنم."
+        ),
+        concept(
+            "Hold on a second, I'm typing my reply.",
+            "Momentje, ik typ mijn antwoord.",
+            "Un instant, j'écris ma réponse.",
+            "Einen Moment bitte, ich tippe meine Antwort.",
+            "Um momento, estou digitando.",
+            "Un attimo, sto scrivendo.",
+            "Подождите секунду, я печатаю ответ.",
+            "Մի րոպե, ես գրում եմ պատասխանը։",
+            "ትንሽ ይቆዩ፣ መልሴን እየጻፍኩ ነው።",
+            "请等一下，我正在打字。",
+            "少し待ってください、入力しています。",
+            "Bir saniye, cevabımı yazıyorum.",
+            "یک لحظه صبر کنید، دارم تایپ می‌کنم."
+        ),
+        concept(
+            "Thank you so much!",
+            "Heel erg bedankt!",
+            "Merci beaucoup !",
+            "Vielen Dank!",
+            "Muito obrigado!",
+            "Grazie mille!",
+            "Спасибо большое!",
+            "Շատ շնորհակալություն։",
+            "በጣም አመሰግናለሁ!",
+            "非常感谢！",
+            "ありがとうございます！",
+            "Çok teşekkür ederim!",
+            "خیلی ممنون!"
+        ),
+        concept(
+            "Warm water, please.",
+            "Warm water, alstublieft.",
+            "De l'eau chaude, s'il vous plaît.",
+            "Warmes Wasser, bitte.",
+            "Água morna, por favor.",
+            "Acqua calda, per favore.",
+            "Тёплой воды, пожалуйста.",
+            "Տաք ջուր, խնդրում եմ։",
+            "ሙቅ ውሃ እባክዎ።",
+            "请给我一杯温水。",
+            "温かいお水をください。",
+            "Ilık su alabilir miyim, lütfen?",
+            "لطفاً آب گرم بدهید."
+        ),
+        concept(
+            "God bless you!",
+            "God zegene je!",
+            "Que Dieu vous bénisse !",
+            "Gott segne dich!",
+            "Deus te abençoe!",
+            "Dio ti benedica!",
+            "Благослови вас Бог!",
+            "Աստված օրհնի ձեզ։",
+            "እግዚአብሔር ይባርክህ!",
+            "愿上帝祝福你！",
+            "神様の祝福がありますように。",
+            "Tanrı sizi kutsasın!",
+            "خدا به شما برکت بدهد!"
+        )
+    )
+
+    fun translatePhrase(phraseText: String, from: AppLanguage, to: AppLanguage): String? {
+        if (from == to) return null
+        val key = phraseText.trim().lowercase()
+        val match = BRIDGE_PHRASES.firstOrNull { row ->
+            row[from]?.trim()?.lowercase() == key
+        }
+        return match?.get(to) ?: translateWord(phraseText, from, to)
+    }
+
     /**
      * Looks up the native home-language label for a word in the spoken language
      * (used for Dual-Label / Bilingual Bridge Mode).

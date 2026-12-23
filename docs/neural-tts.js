@@ -115,7 +115,8 @@ window.MuteAidNeuralTTS = (() => {
     if (ortPromise) return ortPromise;
     ortPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = ORT_CDN + 'ort.min.js';
+      // WebGPU + WASM SIMD bundle: uses GPU on Edge/Chrome/Mac when available (5-15x faster), falls back to WASM
+      script.src = ORT_CDN + 'ort.webgpu.min.js';
       script.async = true;
       script.onload = () => {
         if (!window.ort) {
@@ -123,7 +124,6 @@ window.MuteAidNeuralTTS = (() => {
           reject(new Error('ONNX Runtime failed to initialize.'));
           return;
         }
-        // Single-threaded WASM SIMD runs cleanly on GitHub Pages without COOP/COEP headers
         window.ort.env.wasm.wasmPaths = ORT_CDN;
         window.ort.env.wasm.numThreads = 1;
         window.ort.env.wasm.simd = true;
@@ -138,9 +138,24 @@ window.MuteAidNeuralTTS = (() => {
     return ortPromise;
   }
 
+  async function createFastSession(ort, modelBytes) {
+    // Try WebGPU hardware acceleration first (huge speedup on Windows Edge/Chrome & modern Macs), fall back cleanly to WASM
+    if (typeof navigator !== 'undefined' && navigator.gpu) {
+      try {
+        return await ort.InferenceSession.create(modelBytes, {
+          executionProviders: ['webgpu', 'wasm']
+        });
+      } catch {}
+    }
+    return await ort.InferenceSession.create(modelBytes, {
+      executionProviders: ['wasm']
+    });
+  }
+
   const cachedState = {}; // langCode -> boolean
   const sessions = {};    // langCode -> { session, tokenMap, sampleRate }
   const loadingState = {}; // langCode -> { active, pct, text }
+  const audioClipCache = new Map(); // "lang|speed|text" -> { samples, sampleRate } for instant replay!
   let audioCtx = null;
   let activeSource = null;
 
@@ -242,9 +257,7 @@ window.MuteAidNeuralTTS = (() => {
 
       emit(97, 'Initializing neural voice engine...');
       const ort = await loadOrt();
-      const session = await ort.InferenceSession.create(new Uint8Array(modelBuf), {
-        executionProviders: ['wasm']
-      });
+      const session = await createFastSession(ort, new Uint8Array(modelBuf));
       sessions[langCode] = {
         session,
         tokenMap: parseTokens(tokensText),
@@ -279,9 +292,7 @@ window.MuteAidNeuralTTS = (() => {
             cachedModel.arrayBuffer(),
             cachedTokens.text()
           ]);
-          const session = await ort.InferenceSession.create(new Uint8Array(modelBuf), {
-            executionProviders: ['wasm']
-          });
+          const session = await createFastSession(ort, new Uint8Array(modelBuf));
           sessions[langCode] = {
             session,
             tokenMap: parseTokens(tokensText),
@@ -324,9 +335,15 @@ window.MuteAidNeuralTTS = (() => {
   }
 
   async function synthesize(text, langCode, speed = 1.0, onUpdate) {
+    const clean = normalizeTextForLang(text, langCode);
+    const clampedSpeed = Math.min(1.8, Math.max(0.5, speed || 1.0));
+    const cacheKey = `${langCode}|${clampedSpeed.toFixed(2)}|${clean}`;
+    if (audioClipCache.has(cacheKey)) {
+      return audioClipCache.get(cacheKey);
+    }
+
     const engine = await ensureSession(langCode, onUpdate);
     const ort = await loadOrt();
-    const clean = normalizeTextForLang(text, langCode);
     const ids = [0n]; // add_blank = 1, blank_id = 0 (matches Sherpa-ONNX / Meta MMS VITS)
 
     for (const ch of clean) {
@@ -342,7 +359,6 @@ window.MuteAidNeuralTTS = (() => {
       throw new Error('No pronounceable characters found for this neural voice.');
     }
 
-    const clampedSpeed = Math.min(1.8, Math.max(0.5, speed || 1.0));
     const feeds = {
       x: new ort.Tensor('int64', BigInt64Array.from(ids), [1, ids.length]),
       x_length: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
@@ -353,7 +369,13 @@ window.MuteAidNeuralTTS = (() => {
 
     const result = await engine.session.run(feeds);
     const outTensor = result.y || Object.values(result)[0];
-    return { samples: outTensor.data, sampleRate: engine.sampleRate };
+    const clip = { samples: new Float32Array(outTensor.data), sampleRate: engine.sampleRate };
+    if (audioClipCache.size >= 60) {
+      const oldestKey = audioClipCache.keys().next().value;
+      if (oldestKey) audioClipCache.delete(oldestKey);
+    }
+    audioClipCache.set(cacheKey, clip);
+    return clip;
   }
 
   function unlockAudio() {

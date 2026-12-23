@@ -358,6 +358,24 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
         refreshPredictions()
     }
 
+    fun swapBridgeLanguages() {
+        updateSettings { current ->
+            val newSpoken = current.homeLanguage
+            val newHome = current.spokenLanguage
+            val pairedVoice = current.voiceByLanguage[newSpoken.code]
+            val pairedNeural = current.neuralPackByLanguage[newSpoken.code]
+                ?: findBestInstalledNeuralPack(newSpoken.code)?.id
+            current.copy(
+                spokenLanguage = newSpoken,
+                homeLanguage = newHome,
+                bilingualBridgeMode = true,
+                selectedVoiceName = pairedVoice,
+                selectedNeuralPackId = pairedNeural
+            )
+        }
+        refreshPredictions()
+    }
+
     fun setVoiceStyle(style: VoiceStyleTag) {
         updateSettings { it.copy(voiceStyleTag = style) }
     }

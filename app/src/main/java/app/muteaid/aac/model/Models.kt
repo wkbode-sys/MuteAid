@@ -85,6 +85,7 @@ enum class VoiceStyleTag(val label: String, val tagPrefix: String, val rateMult:
 
 enum class NeuralPackKind(val label: String) {
     PIPER_VITS("Piper VITS Voice"),
+    MMS_VITS("Meta MMS Neural Voice"),
     KOKORO("Kokoro Neural Voice"),
     WHISPER_ASR("Whisper Offline Speech-to-Text"),
     SENSE_VOICE_ASR("SenseVoice Multilingual ASR"),
@@ -100,7 +101,8 @@ data class NeuralPackCatalogItem(
     val sizeMb: Int,
     val downloadUrl: String,
     val description: String,
-    val speakerId: Int = 0
+    val speakerId: Int = 0,
+    val tokensUrl: String = ""
 )
 
 data class PackDownloadProgress(
