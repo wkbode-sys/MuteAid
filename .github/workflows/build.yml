@@ -52,10 +52,10 @@ jobs:
             echo "No release keystore secret configured; building unsigned CI artifacts."
           fi
 
-      - name: Fetch Sherpa-ONNX 2.0.4 Android AAR
+      - name: Fetch Sherpa-ONNX 1.13.8 Android AAR
         run: |
           mkdir -p app/libs
-          curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar" -o app/libs/sherpa-onnx-2.0.4.aar
+          curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-static-link-onnxruntime-1.13.8.aar" -o app/libs/sherpa-onnx-1.13.8.aar
 
       - name: Build Release APK & App Bundle
         run: gradle assembleRelease bundleRelease --no-daemon

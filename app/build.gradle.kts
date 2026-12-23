@@ -21,8 +21,8 @@ android {
         applicationId = "app.muteaid.aac"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "2.0.5"
+        versionCode = 9
+        versionName = "2.0.6"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -111,8 +111,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Offline Neural TTS & ASR engine (k2-fsa/sherpa-onnx v2.0.4)
-    implementation(files("libs/sherpa-onnx-2.0.4.aar"))
+    // Offline Neural TTS & ASR engine (k2-fsa/sherpa-onnx v1.13.8 — includes built-in espeak-ng for Piper)
+    implementation(files("libs/sherpa-onnx-1.13.8.aar"))
 
     // Native tar.bz2 extraction for user-downloaded offline Piper/Kokoro/Whisper voice packs
     implementation("org.apache.commons:commons-compress:1.27.1")
