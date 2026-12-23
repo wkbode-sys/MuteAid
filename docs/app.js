@@ -123,6 +123,7 @@
       attentionFlash: true,
       voiceByLang: {},
       preferNeuralByLang: {},
+      enabledLanguages: LANGUAGES.map(l => l.code),
       pronunciations: DEFAULT_PRONUNCIATIONS
     }, savedSettings),
     phrases: loadJson(STORAGE_KEYS.phrases, null),
@@ -139,6 +140,54 @@
 
   function getLang(code) {
     return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+  }
+
+  function isProtectedLang(code) {
+    return code === state.settings.spokenLang || (state.settings.bilingualBridge && code === state.settings.homeLang);
+  }
+
+  function getEnabledLangSet() {
+    const raw = Array.isArray(state.settings.enabledLanguages) && state.settings.enabledLanguages.length
+      ? state.settings.enabledLanguages
+      : LANGUAGES.map(l => l.code);
+    const set = new Set(raw);
+    set.add(state.settings.spokenLang);
+    if (state.settings.bilingualBridge) set.add(state.settings.homeLang);
+    return set;
+  }
+
+  function getVisibleLanguages() {
+    const enabled = getEnabledLangSet();
+    return LANGUAGES.filter(l => enabled.has(l.code));
+  }
+
+  async function cleanLanguageData(langCode, preserveVoiceClips = true) {
+    let removedVoice = false;
+    if (NeuralTTS && NeuralTTS.isCached(langCode)) {
+      await NeuralTTS.deleteCached(langCode);
+      removedVoice = true;
+    }
+    const before = state.phrases.length;
+    state.phrases = state.phrases.filter(p => {
+      if ((p.lang || 'en') !== langCode) return true;
+      if (preserveVoiceClips && p.hasClip) return true;
+      return false;
+    });
+    const removedPhrases = before - state.phrases.length;
+    if (removedPhrases > 0) persistPhrases();
+    return { removedVoice, removedPhrases };
+  }
+
+  async function cleanupUnusedLanguages(keepSet) {
+    let voicesRemoved = 0;
+    let phrasesRemoved = 0;
+    for (const l of LANGUAGES) {
+      if (keepSet.has(l.code)) continue;
+      const res = await cleanLanguageData(l.code, true);
+      if (res.removedVoice) voicesRemoved++;
+      phrasesRemoved += res.removedPhrases;
+    }
+    return { voicesRemoved, phrasesRemoved };
   }
 
   function getUiLang() {
@@ -1314,6 +1363,8 @@
   function openLanguageModal() {
     const homeObj = getLang(state.settings.homeLang);
     const spokenObj = getLang(state.settings.spokenLang);
+    const visibleLangs = getVisibleLanguages();
+    const hiddenCount = LANGUAGES.length - visibleLangs.length;
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>🌐 Language & Bilingual Bridge</strong>
@@ -1332,12 +1383,12 @@
           <button id="mSwapLangs" class="btn-outline" style="padding:4px 10px;font-size:0.8rem;">⇄ Swap</button>
         </div>
         <div class="h-strip">
-          ${LANGUAGES.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
+          ${visibleLangs.map(l => `<button class="chip ${state.settings.homeLang === l.code ? 'active' : ''}" data-homelang="${l.code}">${l.flag} ${l.native}</button>`).join('')}
         </div>
       </div>
-      <div class="section-heading">${state.settings.bilingualBridge ? `2. Speaking Language (Voice Output): ${spokenObj.flag} ${spokenObj.native}` : `Spoken Language (${LANGUAGES.length} Languages)`}</div>
+      <div class="section-heading">${state.settings.bilingualBridge ? `2. Speaking Language (Voice Output): ${spokenObj.flag} ${spokenObj.native}` : `Spoken Language (${visibleLangs.length} of ${LANGUAGES.length} Shown)`}</div>
       <div class="list-stack">
-        ${LANGUAGES.map(l => {
+        ${visibleLangs.map(l => {
           const hasNeural = NeuralTTS && NeuralTTS.getModelInfo(l.code);
           const neuralCached = hasNeural && NeuralTTS.isCached(l.code);
           const tag = neuralCached ? ' • 🧠 Offline Ready' : (hasNeural ? ' • 🧠 Offline Neural' : '');
@@ -1348,8 +1399,10 @@
           `;
         }).join('')}
       </div>
+      <button id="mOpenCleanup" class="btn-outline" style="width:100%;">🧹 Manage & Clean Up Languages${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</button>
     `, (sheet) => {
       sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelector('#mOpenCleanup').onclick = openLanguageCleanupModal;
       sheet.querySelector('#mBridge').onchange = (e) => {
         state.settings.bilingualBridge = e.target.checked;
         persistSettings();
@@ -1380,6 +1433,109 @@
         showToast(state.settings.bilingualBridge && state.settings.homeLang !== b.dataset.spokelang
           ? `Bridge: Read ${getLang(state.settings.homeLang).flag} → Speak ${getLang(b.dataset.spokelang).flag}`
           : `Language: ${getLang(b.dataset.spokelang).native}`);
+      });
+    });
+  }
+
+  function openLanguageCleanupModal() {
+    const enabled = getEnabledLangSet();
+    const cachedCount = LANGUAGES.filter(l => NeuralTTS && NeuralTTS.isCached(l.code)).length;
+    const removablePhrases = state.phrases.filter(p => !enabled.has(p.lang || 'en') && !p.hasClip).length;
+    const removableVoices = LANGUAGES.filter(l => !enabled.has(l.code) && NeuralTTS && NeuralTTS.isCached(l.code)).length;
+
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>🧹 Manage Languages & Clean Up</strong>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+      <div class="setting-sub">Turn off languages you don't need so MuteAid stays clean, focused, and fast. You can restore any language anytime, and 🎙️ recorded real-voice clips are always protected.</div>
+
+      <div class="card" style="padding:10px;gap:8px;background:color-mix(in srgb, var(--primary-container) 45%, var(--surface));">
+        <div class="setting-title">${enabled.size} of ${LANGUAGES.length} languages active • ${cachedCount} offline neural voice${cachedCount === 1 ? '' : 's'} cached</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="cKeepActive" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✨ Keep Only Active</button>
+          <button id="cShowAll" class="btn-outline" style="flex:1;min-width:120px;font-size:0.82rem;padding:8px 10px;">🌍 Show All 13</button>
+        </div>
+        <button id="cCleanUnused" class="btn-primary" style="height:40px;font-size:0.88rem;">
+          🧹 Clean Up Hidden Languages (${removableVoices} voice${removableVoices === 1 ? '' : 's'}, ${removablePhrases} phrase${removablePhrases === 1 ? '' : 's'})
+        </button>
+      </div>
+
+      <div class="section-heading">Choose Visible Languages</div>
+      <div class="list-stack">
+        ${LANGUAGES.map(l => {
+          const isOn = enabled.has(l.code);
+          const isProt = isProtectedLang(l.code);
+          const phraseCount = state.phrases.filter(p => (p.lang || 'en') === l.code).length;
+          const clipCount = state.phrases.filter(p => (p.lang || 'en') === l.code && p.hasClip).length;
+          const hasCachedVoice = !!(NeuralTTS && NeuralTTS.isCached(l.code));
+          const canClean = !isProt && (hasCachedVoice || (phraseCount - clipCount) > 0);
+          return `
+            <div class="phrase-card" style="padding:8px 10px;">
+              <input type="checkbox" data-ltoggle="${l.code}" ${isOn ? 'checked' : ''} ${isProt ? 'disabled' : ''} />
+              <div class="phrase-body">
+                <div class="phrase-text">${l.flag} ${l.name}${l.name !== l.native ? ` (${l.native})` : ''}</div>
+                <div class="badge-row">
+                  ${isProt ? '<span class="badge bank">Active</span>' : (!isOn ? '<span class="badge">Hidden</span>' : '')}
+                  ${phraseCount > 0 ? `<span class="badge">📑 ${phraseCount} phrase${phraseCount === 1 ? '' : 's'}</span>` : ''}
+                  ${clipCount > 0 ? `<span class="badge bank">🎙️ ${clipCount} clip${clipCount === 1 ? '' : 's'}</span>` : ''}
+                  ${hasCachedVoice ? '<span class="badge lang">🧠 109 MB cached</span>' : ''}
+                </div>
+              </div>
+              ${canClean ? `<button class="icon-btn" data-lclean="${l.code}" title="Remove cached voice & phrases for ${l.name}">🗑️</button>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelector('#cKeepActive').onclick = async () => {
+        const keep = new Set([state.settings.spokenLang]);
+        if (state.settings.bilingualBridge) keep.add(state.settings.homeLang);
+        state.settings.enabledLanguages = [...keep];
+        persistSettings();
+        const res = await cleanupUnusedLanguages(keep);
+        showToast(`Kept ${keep.size} active language${keep.size === 1 ? '' : 's'} (cleaned ${res.voicesRemoved} voice, ${res.phrasesRemoved} phrases)`);
+        render();
+        openLanguageCleanupModal();
+      };
+      sheet.querySelector('#cShowAll').onclick = () => {
+        state.settings.enabledLanguages = LANGUAGES.map(l => l.code);
+        persistSettings();
+        showToast('All 13 languages enabled');
+        render();
+        openLanguageCleanupModal();
+      };
+      sheet.querySelector('#cCleanUnused').onclick = async () => {
+        const res = await cleanupUnusedLanguages(getEnabledLangSet());
+        if (!res.voicesRemoved && !res.phrasesRemoved) {
+          showToast('Already clean! Uncheck languages below first to remove their cached data.');
+        } else {
+          showToast(`Cleaned ${res.voicesRemoved} offline voice(s) and ${res.phrasesRemoved} unused phrase(s)!`);
+        }
+        render();
+        openLanguageCleanupModal();
+      };
+      sheet.querySelectorAll('[data-ltoggle]').forEach(chk => chk.onchange = () => {
+        const code = chk.dataset.ltoggle;
+        const set = getEnabledLangSet();
+        if (chk.checked) set.add(code);
+        else if (!isProtectedLang(code)) set.delete(code);
+        state.settings.enabledLanguages = [...set];
+        persistSettings();
+        render();
+        openLanguageCleanupModal();
+      });
+      sheet.querySelectorAll('[data-lclean]').forEach(btn => btn.onclick = async () => {
+        const code = btn.dataset.lclean;
+        const res = await cleanLanguageData(code, true);
+        const set = getEnabledLangSet();
+        if (!isProtectedLang(code)) set.delete(code);
+        state.settings.enabledLanguages = [...set];
+        persistSettings();
+        showToast(`Removed ${getLang(code).name}: ${res.removedVoice ? '1 cached voice, ' : ''}${res.removedPhrases} phrase(s)`);
+        render();
+        openLanguageCleanupModal();
       });
     });
   }
@@ -1524,6 +1680,9 @@
       </div>
       <label class="setting-row"><span class="setting-title">Visual Screen Flash on Alert</span><input id="sFlash" type="checkbox" ${state.settings.attentionFlash ? 'checked' : ''} /></label>
 
+      <div class="section-heading">Languages & Storage Cleanup</div>
+      <button id="sOpenCleanup" class="btn-outline" style="width:100%;">🧹 Manage Languages & Clean Up Storage (${getVisibleLanguages().length} of ${LANGUAGES.length} shown)</button>
+
       <div class="section-heading">Personal Vocabulary & Guide</div>
       <div style="display:flex;gap:8px;">
         <input id="sCustomWord" type="text" placeholder="Add custom name or word" style="flex:1;" />
@@ -1623,6 +1782,7 @@
         showToast(`Added "${w}"`);
         render();
       };
+      sheet.querySelector('#sOpenCleanup').onclick = openLanguageCleanupModal;
       sheet.querySelector('#sOpenGlossary').onclick = openGlossaryModal;
     });
   }
