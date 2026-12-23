@@ -138,6 +138,8 @@
     saveJson(STORAGE_KEYS.phrases, state.phrases);
   }
 
+  const MAX_ACTIVE_LANGS = 3;
+
   function getLang(code) {
     return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
   }
@@ -1445,23 +1447,23 @@
 
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>🧹 Manage Languages & Clean Up</strong>
+        <strong>🧹 Manage Languages & Clean Up (Max ${MAX_ACTIVE_LANGS})</strong>
         <button id="mClose" class="icon-btn">✕</button>
       </div>
-      <div class="setting-sub">Turn off languages you don't need so MuteAid stays clean, focused, and fast. You can restore any language anytime, and 🎙️ recorded real-voice clips are always protected.</div>
+      <div class="setting-sub">Keep up to <strong>${MAX_ACTIVE_LANGS} active languages</strong> at once so MuteAid stays clean, fast, and lightweight offline. You can swap any of the ${LANGUAGES.length} languages in or out anytime, and 🎙️ recorded voice clips are always protected.</div>
 
       <div class="card" style="padding:10px;gap:8px;background:color-mix(in srgb, var(--primary-container) 45%, var(--surface));">
-        <div class="setting-title">${enabled.size} of ${LANGUAGES.length} languages active • ${cachedCount} offline neural voice${cachedCount === 1 ? '' : 's'} cached</div>
+        <div class="setting-title">${enabled.size} of ${MAX_ACTIVE_LANGS} max active (${LANGUAGES.length} available) • ${cachedCount} offline neural voice${cachedCount === 1 ? '' : 's'} cached</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="cKeepActive" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✨ Keep Only Active</button>
-          <button id="cShowAll" class="btn-outline" style="flex:1;min-width:120px;font-size:0.82rem;padding:8px 10px;">🌍 Show All 13</button>
+          <button id="cKeepActive" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✨ Keep Only Active & Clean</button>
+          <button id="cTrimThree" class="btn-outline" style="flex:1;min-width:140px;font-size:0.82rem;padding:8px 10px;">✂️ Trim to Top ${MAX_ACTIVE_LANGS} & Clean</button>
         </div>
         <button id="cCleanUnused" class="btn-primary" style="height:40px;font-size:0.88rem;">
-          🧹 Clean Up Hidden Languages (${removableVoices} voice${removableVoices === 1 ? '' : 's'}, ${removablePhrases} phrase${removablePhrases === 1 ? '' : 's'})
+          🧹 Clean Up Unchecked Languages (${removableVoices} voice${removableVoices === 1 ? '' : 's'}, ${removablePhrases} phrase${removablePhrases === 1 ? '' : 's'})
         </button>
       </div>
 
-      <div class="section-heading">Choose Visible Languages</div>
+      <div class="section-heading">Pick Up to ${MAX_ACTIVE_LANGS} Active Languages (${enabled.size}/${MAX_ACTIVE_LANGS})</div>
       <div class="list-stack">
         ${LANGUAGES.map(l => {
           const isOn = enabled.has(l.code);
@@ -1499,10 +1501,17 @@
         render();
         openLanguageCleanupModal();
       };
-      sheet.querySelector('#cShowAll').onclick = () => {
-        state.settings.enabledLanguages = LANGUAGES.map(l => l.code);
+      sheet.querySelector('#cTrimThree').onclick = async () => {
+        const keep = new Set([state.settings.spokenLang]);
+        if (state.settings.bilingualBridge) keep.add(state.settings.homeLang);
+        for (const c of getEnabledLangSet()) {
+          if (keep.size >= MAX_ACTIVE_LANGS) break;
+          keep.add(c);
+        }
+        state.settings.enabledLanguages = [...keep];
         persistSettings();
-        showToast('All 13 languages enabled');
+        const res = await cleanupUnusedLanguages(keep);
+        showToast(`Trimmed to ${keep.size} active languages (cleaned ${res.voicesRemoved} voice, ${res.phrasesRemoved} phrases)`);
         render();
         openLanguageCleanupModal();
       };
@@ -1519,8 +1528,16 @@
       sheet.querySelectorAll('[data-ltoggle]').forEach(chk => chk.onchange = () => {
         const code = chk.dataset.ltoggle;
         const set = getEnabledLangSet();
-        if (chk.checked) set.add(code);
-        else if (!isProtectedLang(code)) set.delete(code);
+        if (chk.checked) {
+          if (set.size >= MAX_ACTIVE_LANGS) {
+            chk.checked = false;
+            showToast(`Max ${MAX_ACTIVE_LANGS} active languages at once — uncheck one first to swap!`);
+            return;
+          }
+          set.add(code);
+        } else if (!isProtectedLang(code)) {
+          set.delete(code);
+        }
         state.settings.enabledLanguages = [...set];
         persistSettings();
         render();
