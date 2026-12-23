@@ -229,7 +229,7 @@ class NeuralModelManager(private val context: Context) {
         val canonicalDest = destDir.canonicalPath
         FileInputStream(archive).use { fis ->
             BufferedInputStream(fis).use { bis ->
-                BZip2CompressorInputStream(bis).use { bzis ->
+                BZip2CompressorInputStream(bis, true).use { bzis ->
                     TarArchiveInputStream(bzis).use { tis ->
                         var entry = tis.nextEntry
                         while (entry != null) {
@@ -421,7 +421,27 @@ class NeuralModelManager(private val context: Context) {
                 kind = NeuralPackKind.PIPER_VITS,
                 sizeMb = 20,
                 downloadUrl = "${TTS_BASE}vits-piper-fa_IR-amir-medium-int8.tar.bz2",
-                description = "Offline Persian (Farsi) Piper neural voice"
+                description = "Offline Persian (Farsi) Piper neural voice (Amir)"
+            ),
+            NeuralPackCatalogItem(
+                id = "vits-piper-fa_IR-reza_ibrahim-medium-int8",
+                displayName = "Persian (Farsi) • Reza Ibrahim",
+                languageCode = "fa",
+                localeTag = "fa-IR",
+                kind = NeuralPackKind.PIPER_VITS,
+                sizeMb = 20,
+                downloadUrl = "${TTS_BASE}vits-piper-fa_IR-reza_ibrahim-medium-int8.tar.bz2",
+                description = "Alternative offline Persian (Farsi) Piper neural voice (Reza Ibrahim)"
+            ),
+            NeuralPackCatalogItem(
+                id = "vits-piper-fa_IR-gyro-medium-int8",
+                displayName = "Persian (Farsi) • Gyro",
+                languageCode = "fa",
+                localeTag = "fa-IR",
+                kind = NeuralPackKind.PIPER_VITS,
+                sizeMb = 20,
+                downloadUrl = "${TTS_BASE}vits-piper-fa_IR-gyro-medium-int8.tar.bz2",
+                description = "Alternative offline Persian (Farsi) Piper neural voice (Gyro)"
             ),
             NeuralPackCatalogItem(
                 id = "vits-piper-tr_TR-dfki-medium-int8",

@@ -130,6 +130,15 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
         checkVolume()
         refreshPredictions()
 
+        // Surface any offline neural TTS errors immediately so nothing fails silently
+        viewModelScope.launch {
+            speechController.errorMessage.collect { err ->
+                if (!err.isNullOrBlank()) {
+                    _snackbarMessage.value = err
+                }
+            }
+        }
+
         // Collect opt-in Listening Mode utterances locally into the Review & Approve queue
         viewModelScope.launch {
             ListeningModeBus.capturedUtterances.collect { captured ->
@@ -550,16 +559,37 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
     fun selectNeuralPack(item: NeuralPackCatalogItem?) {
         updateSettings { current ->
             val updatedMap = current.neuralPackByLanguage.toMutableMap()
-            if (item != null && item.languageCode != "multi") {
+            val targetLang = if (item != null && item.languageCode != "multi") {
                 updatedMap[item.languageCode] = item.id
-            } else if (item != null) {
-                updatedMap[current.spokenLanguage.code] = item.id
+                AppLanguage.fromCode(item.languageCode)
+            } else {
+                if (item != null) updatedMap[current.spokenLanguage.code] = item.id
+                current.spokenLanguage
+            }
+            val nextMode = if (item != null && current.ttsEngineMode == app.muteaid.aac.model.TtsEngineMode.SYSTEM_TTS) {
+                app.muteaid.aac.model.TtsEngineMode.AUTO
+            } else {
+                current.ttsEngineMode
             }
             current.copy(
+                spokenLanguage = targetLang,
                 selectedNeuralPackId = item?.id,
-                neuralPackByLanguage = updatedMap
+                neuralPackByLanguage = updatedMap,
+                ttsEngineMode = nextMode
             )
         }
+        refreshPredictions()
+    }
+
+    fun testNeuralPack(item: NeuralPackCatalogItem) {
+        selectNeuralPack(item)
+        val previewLang = if (item.languageCode != "multi") {
+            AppLanguage.fromCode(item.languageCode)
+        } else {
+            _settings.value.spokenLanguage
+        }
+        val sentence = MultilingualData.getPack(previewLang).previewSentence
+        speechController.speak(sentence, interrupt = true)
     }
 
     fun selectAsrPack(packId: String?) {
@@ -837,8 +867,15 @@ class MuteAidViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun applySpeechSettings(s: AppSettings) {
-        val activePack = modelManager.findPack(s.selectedNeuralPackId)?.takeIf { modelManager.isInstalled(it.id) }
-            ?: findBestInstalledNeuralPack(s.spokenLanguage.code)
+        val langCode = s.spokenLanguage.code
+        val selectedMatchesLang = modelManager.findPack(s.selectedNeuralPackId)?.takeIf {
+            modelManager.isInstalled(it.id) &&
+                (it.languageCode.equals(langCode, ignoreCase = true) || it.languageCode == "multi")
+        }
+        val mappedForLang = modelManager.findPack(s.neuralPackByLanguage[langCode])?.takeIf {
+            modelManager.isInstalled(it.id)
+        }
+        val activePack = selectedMatchesLang ?: mappedForLang ?: findBestInstalledNeuralPack(langCode)
         speechController.applySettings(
             voiceName = s.selectedVoiceName,
             rate = s.speechRate,

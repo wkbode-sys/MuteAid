@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -59,6 +60,7 @@ fun VoicePacksScreen(
     onBack: () -> Unit,
     onDownload: (NeuralPackCatalogItem) -> Unit,
     onSelectTtsPack: (NeuralPackCatalogItem) -> Unit,
+    onTestTtsPack: (NeuralPackCatalogItem) -> Unit,
     onSelectAsrPack: (String) -> Unit,
     onDeletePack: (String) -> Unit,
     onImportLocalOnnx: (Uri, AppLanguage) -> Unit
@@ -171,6 +173,7 @@ fun VoicePacksScreen(
                     isBusy = downloadProgress != null,
                     onDownload = { onDownload(pack) },
                     onSelect = { onSelectTtsPack(pack) },
+                    onTest = { onTestTtsPack(pack) },
                     onDelete = { onDeletePack(pack.id) }
                 )
             }
@@ -195,6 +198,7 @@ fun VoicePacksScreen(
                     isBusy = downloadProgress != null,
                     onDownload = { onDownload(pack) },
                     onSelect = { onSelectAsrPack(pack.id) },
+                    onTest = null,
                     onDelete = { onDeletePack(pack.id) }
                 )
             }
@@ -210,6 +214,7 @@ private fun PackCard(
     isBusy: Boolean,
     onDownload: () -> Unit,
     onSelect: () -> Unit,
+    onTest: (() -> Unit)?,
     onDelete: () -> Unit
 ) {
     Card(
@@ -265,6 +270,13 @@ private fun PackCard(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(if (isSelected) "Active Offline Pack" else "Use This Pack")
+                    }
+                    if (onTest != null) {
+                        OutlinedButton(onClick = onTest) {
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Test voice", modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Test")
+                        }
                     }
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete pack")

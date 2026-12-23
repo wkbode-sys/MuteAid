@@ -105,7 +105,7 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
             _lastError.value = null
             true
         }.getOrElse { err ->
-            _lastError.value = "Could not load offline voice: ${err.message}"
+            _lastError.value = "Could not load ${pack.displayName}: ${err.message ?: err.javaClass.simpleName}"
             releaseModel()
             false
         }
@@ -122,6 +122,7 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
         stop()
         speakJob = scope.launch {
             _isSpeaking.value = true
+            _lastError.value = null
             try {
                 if (!ensureLoaded(pack)) {
                     _isSpeaking.value = false
@@ -130,13 +131,21 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
                 }
                 val engine = offlineTts ?: return@launch
                 val clampedSpeed = speed.coerceIn(0.5f, 2.0f)
-                val audio = engine.generate(
+                var audio = engine.generate(
                     text = text,
                     sid = pack.speakerId,
                     speed = clampedSpeed
                 )
+                // Some espeak-ng builds drop text containing zero-width joiners (Persian ZWNJ); retry cleaned if empty
+                if (audio.samples.isEmpty() && (text.contains('\u200C') || text.contains('\u200D'))) {
+                    val normalized = text.replace('\u200C', ' ').replace('\u200D', ' ')
+                    audio = engine.generate(text = normalized, sid = pack.speakerId, speed = clampedSpeed)
+                }
                 val samples = audio.samples
-                if (samples.isEmpty()) return@launch
+                if (samples.isEmpty()) {
+                    _lastError.value = "${pack.displayName} produced no audio for this text."
+                    return@launch
+                }
 
                 // Apply subtle pitch adjustment via playback sample rate scaling
                 val playbackRate = (audio.sampleRate * pitch.coerceIn(0.7f, 1.35f))
@@ -153,12 +162,14 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
                     playbackRate,
                     AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_16BIT
-                ).coerceAtLeast(4096)
+                ).coerceAtLeast(8192)
 
+                // Use MODE_STREAM + USAGE_MEDIA so audio plays reliably through the Media volume
+                // channel on every Android device (Pixel, Xiaomi, Samsung) without static buffer limits.
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
@@ -169,21 +180,30 @@ class SherpaTtsEngine(private val modelManager: NeuralModelManager) {
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .build()
                     )
-                    .setBufferSizeInBytes(maxOf(minBuf, pcm16.size * 2))
-                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setBufferSizeInBytes(minBuf * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
 
                 activeTrack = track
-                track.write(pcm16, 0, pcm16.size)
                 track.play()
 
-                val durationMs = ((pcm16.size.toDouble() / playbackRate.toDouble()) * 1000.0).toLong() + 120L
-                val deadline = System.currentTimeMillis() + durationMs
-                while (System.currentTimeMillis() < deadline && activeTrack === track) {
-                    Thread.sleep(40)
+                var offset = 0
+                val chunkSize = 4096
+                while (offset < pcm16.size && activeTrack === track) {
+                    val count = minOf(chunkSize, pcm16.size - offset)
+                    val written = track.write(pcm16, offset, count, AudioTrack.WRITE_BLOCKING)
+                    if (written <= 0) break
+                    offset += written
                 }
-            } catch (err: Exception) {
-                _lastError.value = "Offline voice playback error: ${err.message}"
+
+                // Wait briefly for the final buffered samples to finish playing cleanly
+                if (activeTrack === track) {
+                    val tailMs = ((minBuf.toDouble() / (playbackRate * 2.0)) * 1000.0).toLong().coerceIn(120L, 450L)
+                    Thread.sleep(tailMs)
+                }
+            } catch (err: Throwable) {
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                _lastError.value = "Offline voice error (${pack.displayName}): ${err.message ?: err.javaClass.simpleName}"
             } finally {
                 stopTrackOnly()
                 _isSpeaking.value = false

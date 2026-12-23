@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -229,6 +230,7 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 onBack = { activeSubScreen = previousSubScreen },
                 onDownload = viewModel::downloadNeuralPack,
                 onSelectTtsPack = viewModel::selectNeuralPack,
+                onTestTtsPack = viewModel::testNeuralPack,
                 onSelectAsrPack = viewModel::selectAsrPack,
                 onDeletePack = viewModel::deleteNeuralPack,
                 onImportLocalOnnx = viewModel::importLocalOnnxVoice
@@ -240,7 +242,6 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
             )
 
             SubScreen.NONE -> Scaffold(
-                snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
                     TopAppBar(
                         title = {
@@ -461,6 +462,14 @@ fun MuteAidApp(viewModel: MuteAidViewModel) {
                 onDismiss = { showDrawPad = false }
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp)
+        )
         }
         }
 

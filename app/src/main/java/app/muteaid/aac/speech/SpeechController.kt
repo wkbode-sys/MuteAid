@@ -69,7 +69,9 @@ class SpeechController(
     val availableVoices: StateFlow<List<VoiceOption>> = _availableVoices.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    val errorMessage: StateFlow<String?> = combine(_errorMessage, sherpaTts.lastError) { sysErr, neuralErr ->
+        neuralErr ?: sysErr
+    }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val loadedNeuralPackName: StateFlow<String?> = sherpaTts.loadedPackName
 
@@ -100,7 +102,7 @@ class SpeechController(
                 val engine = tts ?: return@TextToSpeech
                 engine.setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
@@ -547,7 +549,7 @@ class SpeechController(
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
