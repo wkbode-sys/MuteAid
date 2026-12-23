@@ -183,7 +183,31 @@
   }
 
   const LOW_CLARITY_VOICE_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|audrey|aur[eé]lie|anna|petra|markus|helena|viktor|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush)\b/i;
+  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|audrey|aur[eé]lie|anna|petra|markus|helena|viktor|katja|conrad|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush|dilara|farid)\b/i;
+
+  function voiceMatchesLang(v, langCode) {
+    const vl = (v.lang || '').toLowerCase().replace('_', '-');
+    const vn = (v.name || '').toLowerCase();
+    if (vl === langCode || vl.startsWith(langCode + '-')) return true;
+    if (langCode === 'fa' && (vl.startsWith('pes') || /persian|farsi/.test(vn))) return true;
+    if (langCode === 'hy' && (vl.startsWith('arm') || /armenian/.test(vn))) return true;
+    if (langCode === 'am' && /amharic/.test(vn)) return true;
+    return false;
+  }
+
+  function missingVoiceHint(langCode) {
+    if (langCode === 'fa') {
+      return 'No Persian (Farsi) voice is installed in this browser. On Windows/Mac, open MuteAid in Microsoft Edge for free natural Persian voices (Dilara & Farid). On iPhone/iPad/Mac, download "Dariush" in Settings → Accessibility → Spoken Content → Voices → Persian. On Android, download "Persian • Amir" inside MuteAid Settings → Offline Neural Voice Packs — or tap 🎙️ on any phrase to record your real voice!';
+    }
+    if (langCode === 'hy') {
+      return 'No Armenian voice is installed in this browser. Tap 🎙️ on any Saved Phrase to record & replay your real Armenian voice offline, use Bilingual Bridge Mode, or use Show Large (⛶).';
+    }
+    if (langCode === 'am') {
+      return 'No Amharic voice is installed in this browser. Open MuteAid in Microsoft Edge for free natural Amharic voices (Mekdes & Ameha), or tap 🎙️ on any Saved Phrase to record your real voice offline.';
+    }
+    const langObj = getLang(langCode);
+    return `No ${langObj.name} voice is installed in this browser yet. Check your device Accessibility → Spoken Content → Voices settings, try Microsoft Edge on desktop, or tap 🎙️ on any Saved Phrase to record your real voice.`;
+  }
 
   function scoreVoice(v, bcp47) {
     const name = v.name || '';
@@ -291,7 +315,8 @@
       const exact = state.voices.find(v => v.name === savedName);
       if (exact) return exact;
     }
-    const matching = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
+    loadVoices();
+    const matching = state.voices.filter(v => voiceMatchesLang(v, langCode));
     if (!matching.length) return null;
     matching.sort((a, b) => scoreVoice(b, langObj.bcp47) - scoreVoice(a, langObj.bcp47));
     return matching[0];
@@ -346,6 +371,9 @@
     const segments = buildSpeechSegments(cleaned);
     const langObj = getLang(state.settings.spokenLang);
     const voice = pickVoiceForLang(state.settings.spokenLang);
+    if (!voice && state.voices.length > 0) {
+      showToast(`No ${langObj.name} voice in this browser — open ⚙️ Settings for setup tips or tap 🎙️ to record!`);
+    }
 
     let rateMult = 1.0, pitchMult = 1.0, vol = 1.0;
     if (state.settings.voiceStyle === 'quiet') { rateMult = 0.88; pitchMult = 0.9; vol = 0.55; }
@@ -1243,7 +1271,7 @@
     loadVoices();
     const langCode = state.settings.spokenLang;
     const langObj = getLang(langCode);
-    const langVoices = state.voices.filter(v => (v.lang || '').toLowerCase().startsWith(langCode));
+    const langVoices = state.voices.filter(v => voiceMatchesLang(v, langCode));
     const voiceOptions = [...(langVoices.length ? langVoices : state.voices)]
       .sort((a, b) => scoreVoice(b, langObj.bcp47) - scoreVoice(a, langObj.bcp47));
     const activeVoiceName = state.settings.voiceByLang[langCode] || '';
@@ -1256,8 +1284,14 @@
       </div>
 
       <div class="section-heading">Voice & Speech (${langObj.flag} ${langObj.name})</div>
+      ${!langVoices.length ? `
+        <div class="card" style="padding:10px;background:color-mix(in srgb, var(--secondary-container) 55%, var(--surface));">
+          <div class="setting-title">⚠️ No ${escapeHtml(langObj.name)} voice installed in this browser</div>
+          <div class="setting-sub">${escapeHtml(missingVoiceHint(langCode))}</div>
+        </div>
+      ` : ''}
       <select id="sVoice">
-        <option value="">Auto Best Voice${autoVoice ? ` (${escapeHtml(autoVoice.name)})` : ''}</option>
+        <option value="">Auto Best Voice${autoVoice ? ` (${escapeHtml(autoVoice.name)})` : ' (None installed for ' + escapeHtml(langObj.name) + ')'}</option>
         ${voiceOptions.map(v => `<option value="${escapeAttr(v.name)}" ${v.name === activeVoiceName ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
       </select>
       <button id="sTestVoice" class="btn-outline">🔊 Test Voice</button>
