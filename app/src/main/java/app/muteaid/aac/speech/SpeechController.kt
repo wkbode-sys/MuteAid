@@ -163,7 +163,8 @@ class SpeechController(
 
     private fun loadVoices(engine: TextToSpeech) {
         val voices = runCatching { engine.voices?.toList().orEmpty() }.getOrDefault(emptyList())
-        val activeLang = pendingLanguage.code
+        val activeBaseLang = pendingLanguage.code.substringBefore("-")
+        val activeBcp47 = pendingLanguage.bcp47
 
         val usable = voices.filter { v ->
             val features = v.features ?: emptySet()
@@ -173,7 +174,8 @@ class SpeechController(
         voiceMap = usable.associateBy { it.name }
 
         val sorted = usable.sortedWith(
-            compareByDescending<Voice> { it.locale.language.equals(activeLang, ignoreCase = true) }
+            compareByDescending<Voice> { it.locale.toLanguageTag().equals(activeBcp47, ignoreCase = true) }
+                .thenByDescending { it.locale.language.equals(activeBaseLang, ignoreCase = true) }
                 .thenByDescending { it.quality }
                 .thenByDescending { !it.isNetworkConnectionRequired }
                 .thenBy { it.locale.displayName }
@@ -191,13 +193,15 @@ class SpeechController(
                 else -> "Standard"
             }
             val modeTag = if (v.isNetworkConnectionRequired) "Online" else "Offline"
+            val tagLower = v.locale.toLanguageTag().lowercase()
+            val mappedCode = if (tagLower == "nl-be") "nl-be" else v.locale.language.lowercase()
             VoiceOption(
                 name = v.name,
                 displayName = "$localeTag • Voice $idx",
                 localeDisplay = "$qualityTag • $modeTag",
                 isOffline = !v.isNetworkConnectionRequired,
                 quality = v.quality,
-                languageCode = v.locale.language.lowercase()
+                languageCode = mappedCode
             )
         }
 
@@ -247,8 +251,9 @@ class SpeechController(
         }
 
         // Otherwise automatically select the best installed system voice matching the active language
+        val baseLang = pendingLanguage.code.substringBefore("-")
         val bestForLang = voiceMap.values
-            .filter { it.locale.language.equals(pendingLanguage.code, ignoreCase = true) }
+            .filter { it.locale.language.equals(baseLang, ignoreCase = true) }
             .sortedWith(
                 compareByDescending<Voice> { it.locale.toLanguageTag().equals(pendingLanguage.bcp47, ignoreCase = true) }
                     .thenByDescending { !it.isNetworkConnectionRequired }
@@ -262,7 +267,7 @@ class SpeechController(
             val locale = Locale.forLanguageTag(pendingLanguage.bcp47)
             val res = engine.setLanguage(locale)
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                engine.setLanguage(Locale(pendingLanguage.code))
+                engine.setLanguage(Locale(baseLang))
             }
         }
     }

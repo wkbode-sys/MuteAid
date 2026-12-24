@@ -398,13 +398,23 @@ class NeuralModelManager(private val context: Context) {
             // Offline Neural TTS Voice Packs (verified k2-fsa/sherpa-onnx releases)
             NeuralPackCatalogItem(
                 id = "vits-piper-nl_BE-nathalie-medium-int8",
-                displayName = "Dutch (Flemish / Belgium) • Nathalie",
-                languageCode = "nl",
+                displayName = "Flemish (Belgium) • Nathalie",
+                languageCode = "nl-be",
                 localeTag = "nl-BE",
                 kind = NeuralPackKind.PIPER_VITS,
                 sizeMb = 20,
                 downloadUrl = "${TTS_BASE}vits-piper-nl_BE-nathalie-medium-int8.tar.bz2",
-                description = "Natural Flemish Dutch Piper neural voice (int8 compact)"
+                description = "Natural Belgian Flemish female Piper neural voice (compact int8)"
+            ),
+            NeuralPackCatalogItem(
+                id = "vits-piper-nl_BE-rdh-medium",
+                displayName = "Flemish (Belgium) • RDH (Male)",
+                languageCode = "nl-be",
+                localeTag = "nl-BE",
+                kind = NeuralPackKind.PIPER_VITS,
+                sizeMb = 64,
+                downloadUrl = "${TTS_BASE}vits-piper-nl_BE-rdh-medium.tar.bz2",
+                description = "Natural Belgian Flemish male Piper neural voice"
             ),
             NeuralPackCatalogItem(
                 id = "vits-piper-nl_NL-alex-medium-int8",

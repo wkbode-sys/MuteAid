@@ -627,7 +627,7 @@ private fun QuickLanguageProfileDialog(
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                     Text(
-                        text = if (bilingualBridge) "2. Speaking Language (All 13 Languages)" else "Spoken Language (All 13 Languages)",
+                        text = if (bilingualBridge) "2. Speaking Language (All 14 Languages)" else "Spoken Language (All 14 Languages)",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -708,7 +708,7 @@ private fun LanguageCleanupDialog(
             ) {
                 item {
                     Text(
-                        text = "All 13 languages always stay selectable anytime. Remove unused downloaded offline voice packs or extra starter phrases here to free space — 🎙️ recorded real-voice clips are always protected.",
+                        text = "All 14 languages always stay selectable anytime. Remove unused downloaded offline voice packs or extra starter phrases here to free space — 🎙️ recorded real-voice clips are always protected.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

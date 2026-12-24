@@ -13,7 +13,8 @@ enum class AppLanguage(
     val supportsTransliteration: Boolean = false
 ) {
     ENGLISH("en", "English", "English", "en-US", "🇬🇧"),
-    DUTCH("nl", "Dutch", "Nederlands", "nl-BE", "🇧🇪"),
+    FLEMISH("nl-be", "Flemish (Belgium)", "Vlaams", "nl-BE", "🇧🇪"),
+    DUTCH("nl", "Dutch (Netherlands)", "Nederlands", "nl-NL", "🇳🇱"),
     FRENCH("fr", "French", "Français", "fr-BE", "🇫🇷"),
     GERMAN("de", "German", "Deutsch", "de-DE", "🇩🇪"),
     PORTUGUESE("pt", "Portuguese", "Português", "pt-BR", "🇧🇷"),
@@ -27,7 +28,7 @@ enum class AppLanguage(
     PERSIAN("fa", "Persian", "فارسی", "fa-IR", "🇮🇷", isRtl = true, supportsTransliteration = true);
 
     val shortBadge: String
-        get() = "$flag ${code.uppercase()}"
+        get() = if (this == FLEMISH) "$flag VL" else "$flag ${code.uppercase()}"
 
     val fullLabel: String
         get() = if (englishName == nativeName) "$flag $englishName" else "$flag $englishName ($nativeName)"

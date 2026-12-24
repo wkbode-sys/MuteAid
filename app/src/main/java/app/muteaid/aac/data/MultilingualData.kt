@@ -107,21 +107,37 @@ object MultilingualData {
     private fun concept(
         en: String, nl: String, fr: String, de: String, pt: String, it: String, ru: String,
         hy: String, am: String, zh: String, ja: String, tr: String, fa: String
-    ): Map<AppLanguage, String> = mapOf(
-        AppLanguage.ENGLISH to en,
-        AppLanguage.DUTCH to nl,
-        AppLanguage.FRENCH to fr,
-        AppLanguage.GERMAN to de,
-        AppLanguage.PORTUGUESE to pt,
-        AppLanguage.ITALIAN to it,
-        AppLanguage.RUSSIAN to ru,
-        AppLanguage.ARMENIAN to hy,
-        AppLanguage.AMHARIC to am,
-        AppLanguage.CHINESE to zh,
-        AppLanguage.JAPANESE to ja,
-        AppLanguage.TURKISH to tr,
-        AppLanguage.PERSIAN to fa
-    )
+    ): Map<AppLanguage, String> {
+        val vls = when (en) {
+            "Hello" -> "Goeiedag"
+            "Thank you" -> "Merci"
+            "Phone" -> "Gsm"
+            "Wait" -> "Momentje"
+            "Receipt" -> "Ticketje"
+            "Cash" -> "Cash"
+            "I have lost my voice, so I'm using this app to speak." -> "Ik ben mijn stem kwijt, dus ik gebruik deze app om te praten."
+            "Hold on a second, I'm typing my reply." -> "Een momentje, ik typ mijn antwoord."
+            "Thank you so much!" -> "Heel hard bedankt!"
+            "God bless you!" -> "God zegene u!"
+            else -> nl
+        }
+        return mapOf(
+            AppLanguage.ENGLISH to en,
+            AppLanguage.FLEMISH to vls,
+            AppLanguage.DUTCH to nl,
+            AppLanguage.FRENCH to fr,
+            AppLanguage.GERMAN to de,
+            AppLanguage.PORTUGUESE to pt,
+            AppLanguage.ITALIAN to it,
+            AppLanguage.RUSSIAN to ru,
+            AppLanguage.ARMENIAN to hy,
+            AppLanguage.AMHARIC to am,
+            AppLanguage.CHINESE to zh,
+            AppLanguage.JAPANESE to ja,
+            AppLanguage.TURKISH to tr,
+            AppLanguage.PERSIAN to fa
+        )
+    }
 
     private val BRIDGE_PHRASES: List<Map<AppLanguage, String>> = listOf(
         concept(
@@ -251,6 +267,65 @@ object MultilingualData {
             defaultPhrases = StorageRepository.defaultSavedPhrases(),
             previewSentence = "Hi, this is how my voice sounds in MuteAid.",
             composerPlaceholder = "Tap predicted words below or type here..."
+        ),
+        AppLanguage.FLEMISH to LanguagePack(
+            language = AppLanguage.FLEMISH,
+            starters = listOf("Ik", "Goeiedag", "Merci", "Kan", "Mag", "Alstublieft", "Ja", "Nee", "Sorry", "Waar", "Wat", "Mijn", "Wij", "Prijs", "Laten"),
+            contextVocab = mapOf(
+                SpeakContext.EVERYDAY to listOf("Ik", "Goeiedag", "Merci", "Alstublieft", "Ja", "Nee", "Sorry", "stem", "kwijt", "momentje", "typ", "goed", "oké", "help", "nu", "vandaag", "morgen", "graag", "bedankt"),
+                SpeakContext.FAITH to listOf("Prijs", "God", "Dank", "Amen", "bidden", "gebed", "Bijbel", "kerk", "Heer", "Jezus", "zegen", "zegene", "geloof", "genade", "vrede", "hoop", "liefde", "trouw", "samen", "lezen"),
+                SpeakContext.HOME to listOf("thuis", "water", "koffie", "thee", "eten", "moe", "rust", "toilet", "gsm", "deur", "licht", "koud", "warm", "familie", "bellen", "bericht"),
+                SpeakContext.MEDICAL to listOf("dokter", "pijn", "keel", "stem", "medicijn", "voorschrift", "afspraak", "apotheek", "ziekenhuis", "kliniek", "allergie", "rust", "beter", "koorts", "hoesten", "help"),
+                SpeakContext.RESTAURANT to listOf("water", "warm", "thee", "honing", "koffie", "rekening", "menukaart", "eten", "brood", "soep", "zonder", "alstublieft", "lekker", "betalen"),
+                SpeakContext.SHOPPING to listOf("prijs", "hoeveel", "kaart", "cash", "ticketje", "zakje", "zoeken", "maat", "kassa", "betalen", "merci"),
+                SpeakContext.EMERGENCY to listOf("Help", "Noodgeval", "bel", "dokter", "ziekenwagen", "pijn", "ademen", "allergie", "nu", "stop"),
+                SpeakContext.FEELINGS to listOf("blij", "dankbaar", "moe", "beter", "pijn", "rustig", "bezorgd", "goed", "oké", "liefde"),
+                SpeakContext.WORK to listOf("werk", "vergadering", "e-mail", "bericht", "klaar", "vandaag", "morgen", "bellen", "tijd", "collega")
+            ),
+            bigrams = mapOf(
+                "ik" to listOf("ben", "heb", "wil", "kan", "ga", "voel", "zoek", "bid"),
+                "ben" to listOf("mijn", "moe", "hier", "blij", "dankbaar", "klaar"),
+                "mijn" to listOf("stem", "keel", "familie", "gsm", "naam", "afspraak"),
+                "stem" to listOf("kwijt", "is", "doet"),
+                "prijs" to listOf("God", "de"),
+                "merci" to listOf("veel", "wel"),
+                "god" to listOf("zegene", "is", "dank"),
+                "laten" to listOf("we", "ons"),
+                "we" to listOf("ervoor", "samen", "bidden", "gaan"),
+                "mag" to listOf("ik", "het"),
+                "kunt" to listOf("u", "het"),
+                "waar" to listOf("is", "zijn"),
+                "warm" to listOf("water", "eten"),
+                "warme" to listOf("thee", "koffie"),
+                "thee" to listOf("met", "alstublieft")
+            ),
+            commonFollowups = listOf("een", "de", "het", "voor", "met", "alstublieft", "graag", "nu", "vandaag", "hier", "en", "of", "niet"),
+            defaultPhrases = listOf(
+                SavedPhrase(text = "Ik ben mijn stem kwijt, dus ik gebruik deze app om te praten.", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Een momentje, ik typ mijn antwoord.", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Ja", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Nee", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Heel hard bedankt!", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Sorry, kunt u dat nog eens herhalen?", category = "Essentials", languageCode = "nl-be"),
+                SavedPhrase(text = "Ik zou graag...", category = "Starters", languageCode = "nl-be"),
+                SavedPhrase(text = "Mag ik alstublieft...", category = "Starters", languageCode = "nl-be"),
+                SavedPhrase(text = "Kunt u mij helpen met...", category = "Starters", languageCode = "nl-be"),
+                SavedPhrase(text = "Ik heb keelpijn en ben mijn stem kwijt.", category = "Medical", languageCode = "nl-be"),
+                SavedPhrase(text = "Ik heb een afspraak bij de dokter.", category = "Medical", languageCode = "nl-be"),
+                SavedPhrase(text = "Warm water, alstublieft.", category = "Food & Drink", languageCode = "nl-be"),
+                SavedPhrase(text = "Warme thee met honing, alstublieft.", category = "Food & Drink", languageCode = "nl-be"),
+                SavedPhrase(text = "Mag ik de rekening, alstublieft?", category = "Food & Drink", languageCode = "nl-be"),
+                SavedPhrase(text = "Prijs God!", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Dank God!", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Amen!", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "God zegene u!", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Laten we ervoor bidden.", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Ik bid voor u en uw familie.", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Lees uw Bijbel.", category = "Faith", languageCode = "nl-be"),
+                SavedPhrase(text = "Ga naar de kerk.", category = "Faith", languageCode = "nl-be")
+            ),
+            previewSentence = "Goeiedag, zo klinkt mijn Vlaamse stem in MuteAid.",
+            composerPlaceholder = "Tik op woorden hieronder of typ hier..."
         ),
         AppLanguage.DUTCH to LanguagePack(
             language = AppLanguage.DUTCH,

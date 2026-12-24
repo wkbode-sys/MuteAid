@@ -22,8 +22,13 @@ class StorageRepository(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun detectedDeviceLanguage(): AppLanguage =
-        AppLanguage.fromCode(Locale.getDefault().language)
+    fun detectedDeviceLanguage(): AppLanguage {
+        val loc = Locale.getDefault()
+        if (loc.language.equals("nl", ignoreCase = true) && loc.country.equals("BE", ignoreCase = true)) {
+            return AppLanguage.FLEMISH
+        }
+        return AppLanguage.fromCode(loc.language)
+    }
 
     fun loadSettings(): AppSettings {
         val speakMode = runCatching {
@@ -391,17 +396,17 @@ class StorageRepository(context: Context) {
             ),
             CommunicationProfile(
                 id = "profile_nl_home",
-                name = "Dutch Home (Flemish)",
-                spokenLanguage = AppLanguage.DUTCH,
-                homeLanguage = AppLanguage.DUTCH,
+                name = "Flemish Home (Belgium)",
+                spokenLanguage = AppLanguage.FLEMISH,
+                homeLanguage = AppLanguage.FLEMISH,
                 bilingualBridgeMode = false,
                 neuralPackId = "vits-piper-nl_BE-nathalie-medium-int8"
             ),
             CommunicationProfile(
                 id = "profile_bridge_en_nl",
-                name = "Bridge: Dutch → English",
+                name = "Bridge: Flemish → English",
                 spokenLanguage = AppLanguage.ENGLISH,
-                homeLanguage = AppLanguage.DUTCH,
+                homeLanguage = AppLanguage.FLEMISH,
                 bilingualBridgeMode = true,
                 neuralPackId = "vits-piper-en_US-lessac-medium-int8"
             )
