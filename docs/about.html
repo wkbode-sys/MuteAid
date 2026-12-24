@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuteAid — Project Overview, Features & Download Links (v2.0.10 • 14 Languages)</title>
+  <meta name="description" content="Meet MuteAid: a 100% free, offline, privacy-first voice & AAC communication app in 14 languages (including distinct Flemish & Dutch) for Android, iPhone, iPad, Mac, and Windows." />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #F4F8F9;
+      --card: #FFFFFF;
+      --navy: #0B1B26;
+      --teal: #0E7480;
+      --teal-soft: #E0F3F4;
+      --teal-dark: #074C55;
+      --amber: #D4651F;
+      --amber-soft: #FFF0E4;
+      --text: #142430;
+      --muted: #4D6270;
+      --border: #D5E3E8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #091822 0%, #0E3B46 58%, #0E7480 100%);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 22px;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(9, 24, 34, 0.16);
+    }
+
+    .hero-icon {
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      object-fit: cover;
+    }
+
+    .hero h1 {
+      margin: 0 0 4px;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero .tagline {
+      margin: 0 0 10px;
+      font-size: 1.06rem;
+      color: #B9F0EC;
+      font-weight: 600;
+    }
+
+    .hero .intro {
+      margin: 0;
+      font-size: 0.96rem;
+      color: #E7F4F6;
+      max-width: 680px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Sections */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-top: 18px;
+      box-shadow: 0 4px 16px rgba(11, 27, 38, 0.04);
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: 1.24rem;
+      color: var(--teal-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lead {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    /* CTA Links Grid */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .link-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #F9FCFD;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .link-card.primary {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+    }
+
+    .link-card.amber {
+      background: var(--amber-soft);
+      border-color: #E79C6A;
+    }
+
+    .link-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--navy);
+    }
+
+    .link-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .link-url {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--teal-dark);
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    /* Screenshots Showcase */
+    .screens-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .screen-fig {
+      margin: 0;
+      background: #0B141B;
+      border-radius: 14px;
+      padding: 8px;
+      text-align: center;
+      border: 1px solid #1E3342;
+    }
+
+    .screen-fig img {
+      width: 100%;
+      height: 295px;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .screen-fig figcaption {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #CFE9EC;
+    }
+
+    /* Languages Grid */
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .lang-pill {
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #F9FCFD;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-pill.highlight {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: var(--teal-dark);
+    }
+
+    /* Feature Grid */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .feat-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FCFDFE;
+    }
+
+    .feat-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.96rem;
+      color: var(--navy);
+    }
+
+    .feat-card p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Steps Grid */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .step-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #F9FCFD;
+    }
+
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      color: var(--teal-dark);
+    }
+
+    .step-card ol {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .step-card li { margin-bottom: 4px; }
+
+    /* Callout Footer */
+    .callout {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--teal-soft);
+      border: 1px solid var(--teal);
+      font-size: 0.89rem;
+      color: var(--teal-dark);
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footer a { color: var(--teal-dark); font-weight: 600; }
+
+    .no-print-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--teal);
+      background: var(--teal);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-top.outline {
+      background: #FFFFFF;
+      color: var(--teal-dark);
+    }
+
+    @media (max-width: 720px) {
+      .hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+      .links-grid, .feat-grid, .steps-grid, .screens-row { grid-template-columns: 1fr; }
+      .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 9mm 10mm 9mm 10mm;
+    }
+
+    @media print {
+      body { background: #FFFFFF; font-size: 13px; }
+      .no-print-bar { display: none !important; }
+      .wrap { max-width: none; padding: 0; }
+      .hero { padding: 14px 18px; border-radius: 14px; box-shadow: none; gap: 16px; }
+      .hero-icon { width: 68px; height: 68px; border-radius: 16px; }
+      .hero h1 { font-size: 1.5rem; }
+      .hero .tagline { font-size: 0.96rem; margin-bottom: 6px; }
+      .hero .intro { font-size: 0.86rem; line-height: 1.42; }
+      .pill-row { margin-top: 9px; gap: 6px; }
+      .pill { font-size: 0.74rem; padding: 3px 9px; }
+      .section { margin-top: 9px; padding: 11px 14px; border-radius: 13px; box-shadow: none; break-inside: avoid; }
+      .section h2 { font-size: 1.08rem; margin-bottom: 6px; }
+      .lead { font-size: 0.84rem; margin-bottom: 8px; }
+      .page-break { break-before: page; page-break-before: always; }
+      .screens-row { gap: 10px; margin-top: 8px; }
+      .screen-fig { padding: 6px; }
+      .screen-fig img { height: 205px; }
+      .screen-fig figcaption { font-size: 0.74rem; margin-top: 4px; }
+      .links-grid { gap: 8px; }
+      .link-card { padding: 8px 10px; gap: 2px; }
+      .link-title { font-size: 0.88rem; }
+      .link-desc { font-size: 0.77rem; }
+      .link-url { font-size: 0.7rem; }
+      .feat-grid { gap: 9px; }
+      .feat-card { padding: 10px 12px; }
+      .steps-grid { gap: 9px; }
+      .step-card { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="no-print-bar">
+      <a class="btn-top" href="https://wkbode-sys.github.io/MuteAid/">🔊 Open MuteAid Web App</a>
+      <a class="btn-top outline" href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">📱 Download Android APK</a>
+      <a class="btn-top outline" href="MuteAid-Project-Overview.pdf">📄 Download PDF Sheet</a>
+    </div>
+
+    <!-- PAGE 1: HERO, DIRECT LINKS & REAL SCREENSHOTS -->
+    <header class="hero">
+      <img class="hero-icon" src="promo/icon.png" alt="MuteAid App Icon" />
+      <div>
+        <h1>MuteAid</h1>
+        <p class="tagline">Your voice through your device. Be heard. • Phone to Ear, Connected by Heart</p>
+        <p class="intro">
+          MuteAid is a <strong>100% free, offline-capable, privacy-first</strong> speech &amp; communication (AAC) app created for anyone who has temporarily or permanently lost their voice — whether from throat surgery, vocal rest, illness, or long-term speech loss. No subscriptions, no ads, no accounts, and zero data tracking.
+        </p>
+        <div class="pill-row">
+          <span class="pill">🆓 100% Free Forever</span>
+          <span class="pill">✈️ Works Offline</span>
+          <span class="pill">🛡️ Zero Tracking / No Ads</span>
+          <span class="pill">🌍 14 Languages (incl. Flemish)</span>
+          <span class="pill">📱 Android • Apple • Windows • Mac</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>🔗 Try MuteAid Right Now (All Links • v2.0.10)</h2>
+      <p class="lead">Works directly in your browser on iPhone, iPad, Mac, and Windows — or install the native offline Android app:</p>
+      <div class="links-grid">
+        <a class="link-card primary" href="https://wkbode-sys.github.io/MuteAid/">
+          <span class="link-title">🍎💻 Web App (iPhone, iPad, Mac &amp; Windows)</span>
+          <span class="link-desc">Instant browser &amp; Home Screen app — zero app store needed. Best in Safari (Apple) or Microsoft Edge (Windows/Mac).</span>
+          <span class="link-url">https://wkbode-sys.github.io/MuteAid/</span>
+        </a>
+        <a class="link-card amber" href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">
+          <span class="link-title">🤖 Android App — Direct Download (v2.0.10 APK)</span>
+          <span class="link-desc">Full native Android app with downloadable offline neural voices (Flemish, Dutch, Persian, German, Armenian &amp; more).</span>
+          <span class="link-url">https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</span>
+        </a>
+        <a class="link-card" href="https://drive.google.com/file/d/1xQ367HZ-uWZjFxkMxinu2SMCTK9zWQMd/view">
+          <span class="link-title">☁️ Android APK Mirror (Google Drive)</span>
+          <span class="link-desc">Alternate one-tap download link if you prefer installing from Google Drive.</span>
+          <span class="link-url">https://drive.google.com/file/d/1xQ367HZ-uWZjFxkMxinu2SMCTK9zWQMd/view</span>
+        </a>
+        <a class="link-card" href="https://github.com/wkbode-sys/MuteAid/releases/tag/v2.0.10">
+          <span class="link-title">📦 GitHub Project, Release Notes &amp; Belgium Guide</span>
+          <span class="link-desc">Public open release history, source code, and our EN/NL/FR/DE Belgium guide (belgium.html).</span>
+          <span class="link-url">https://github.com/wkbode-sys/MuteAid/releases/tag/v2.0.10</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>📱 Inside MuteAid (Real App Screenshots)</h2>
+      <div class="screens-row">
+        <figure class="screen-fig">
+          <img src="promo/screen_speak.png" alt="MuteAid Speak Screen" />
+          <figcaption>1. Tap Word Tiles or Type → Speak</figcaption>
+        </figure>
+        <figure class="screen-fig">
+          <img src="promo/screen_phrases.png" alt="MuteAid Saved Phrases and Message Banking" />
+          <figcaption>2. Quick Phrases &amp; 🎙️ Real-Voice Clips</figcaption>
+        </figure>
+        <figure class="screen-fig">
+          <img src="promo/screen_languages.png" alt="MuteAid Languages and Offline Neural Voices" />
+          <figcaption>3. 14 Languages &amp; Offline Voices</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- PAGE 2: 14 LANGUAGES & KEY FEATURES -->
+    <section class="section page-break">
+      <h2>🌍 14 Built-In Languages (With Distinct Flemish &amp; Dutch)</h2>
+      <p class="lead">
+        All 14 languages are always freely selectable — automatically matching your device language on first launch, with authentic <strong>🇧🇪 Flemish (Vlaams, nl-BE)</strong> separated from <strong>🇳🇱 Dutch (Nederlands, nl-NL)</strong> so Belgian users get real Flemish voices and phrasing:
+      </p>
+      <div class="lang-grid">
+        <div class="lang-pill highlight">🇧🇪 Flemish (Vlaams)</div>
+        <div class="lang-pill">🇳🇱 Dutch (Nederlands)</div>
+        <div class="lang-pill">🇬🇧 English</div>
+        <div class="lang-pill">🇫🇷 French (Français)</div>
+        <div class="lang-pill">🇩🇪 German (Deutsch)</div>
+        <div class="lang-pill">🇵🇹 Portuguese</div>
+        <div class="lang-pill">🇮🇹 Italian (Italiano)</div>
+        <div class="lang-pill">🇷🇺 Russian (Русский)</div>
+        <div class="lang-pill">🇦🇲 Armenian (Հայերեն)</div>
+        <div class="lang-pill">🇪🇹 Amharic (አማርኛ)</div>
+        <div class="lang-pill">🇨🇳 Chinese (中文)</div>
+        <div class="lang-pill">🇯🇵 Japanese (日本語)</div>
+        <div class="lang-pill">🇹🇷 Turkish (Türkçe)</div>
+        <div class="lang-pill">🇮🇷 Persian (فارسی • RTL)</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>✨ What Makes MuteAid Different</h2>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <h3>🌉 Bilingual Bridge Mode (Different Reading &amp; Speaking Languages)</h3>
+          <p>Read all menus, word subtitles, and starter phrases in your own native language while speaking aloud in a different language — with a <strong>1-tap ⇄ Swap</strong> button (ideal for Belgium, travel, doctors, and multilingual families).</p>
+        </div>
+        <div class="feat-card">
+          <h3>🧠 Offline Neural &amp; Instant Voices</h3>
+          <p>On Android, download compact <strong>Sherpa-ONNX</strong> offline neural voices (Flemish <em>Nathalie</em> &amp; <em>RDH</em>, Persian <em>Amir / Reza Ibrahim / Gyro</em>, German <em>Thorsten</em>, Russian <em>Irina</em>, Armenian, Amharic &amp; more). On Web, uses natural browser voices plus an <strong>⚡ Instant Offline Voice</strong> engine for Armenian, Persian &amp; Amharic.</p>
+        </div>
+        <div class="feat-card">
+          <h3>🎙️ Message Banking (Your Own Real Voice)</h3>
+          <p>Going into throat surgery or expecting temporary voice loss? Tap the mic icon on any Saved Phrase to record short clips of your <strong>real voice offline</strong> — tapping that phrase later plays your own voice!</p>
+        </div>
+        <div class="feat-card">
+          <h3>🗣️ Invisible Pronunciation &amp; Slower Emphasis</h3>
+          <p>Teach MuteAid to pronounce tricky names or blended words (like <em>MuteAid</em>) slower and more clearly — without changing how the words are spelled on screen.</p>
+        </div>
+        <div class="feat-card">
+          <h3>⛶ Show Large, ✏️ Draw Pad &amp; 🔔 Attention Alert</h3>
+          <p>Blow up any message full-screen and flip it 180° across a table (3 high-contrast themes), sketch quick notes with a finger or Apple Pencil, or tap the gentle chime + flashlight blink to get someone’s attention politely.</p>
+        </div>
+        <div class="feat-card">
+          <h3>🛡️ 100% On-Device Prep &amp; Storage Cleanup</h3>
+          <p>Import your own exported WhatsApp chats or emails strictly locally to extract your favorite everyday phrases, and use <strong>🧹 Clean Up Offline Storage</strong> anytime to remove unused voice packs while keeping 🎙️ recorded clips safe.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: QUICK-START GUIDE & HOW TO TEST/HELP -->
+    <section class="section page-break">
+      <h2>🚀 30-Second Quick-Start Guide</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <h3>🤖 Android Phone / Tablet</h3>
+          <ol>
+            <li>Tap the <strong>v2.0.10 APK</strong> link (GitHub or Google Drive) and tap <strong>Install</strong> (allow your browser to install apps if prompted).</li>
+            <li>Open <strong>MuteAid</strong> → tap words or type → press <strong>🔊 Speak</strong>.</li>
+            <li>For offline neural voices, open <strong>⚙️ Settings → Offline Voice Packs</strong>, download a voice (e.g., <em>Flemish • Nathalie / RDH</em> or <em>Persian • Amir</em>), and tap <strong>🔊 Test</strong>!</li>
+          </ol>
+        </div>
+        <div class="step-card">
+          <h3>🍎 iPhone, iPad &amp; iMac</h3>
+          <ol>
+            <li>Open <strong>wkbode-sys.github.io/MuteAid</strong> in <strong>Safari</strong>.</li>
+            <li>Tap <strong>Share (□↑) → Add to Home Screen</strong> (or <em>File → Add to Dock</em> on Mac) for full-screen offline use.</li>
+            <li>For the clearest Apple voices: open <strong>Settings → Accessibility → Spoken Content → Voices</strong> (e.g., <em>Ellen</em> for Flemish, <em>Anna</em> for German, <em>Dariush</em> for Persian).</li>
+          </ol>
+        </div>
+        <div class="step-card">
+          <h3>💻 Windows &amp; Mac PC</h3>
+          <ol>
+            <li>Open <strong>wkbode-sys.github.io/MuteAid</strong> in <strong>Microsoft Edge</strong> (best voice selection — includes natural <em>Dena &amp; Arnaud</em> for Flemish, <em>Katja &amp; Conrad</em> for German, <em>Dilara &amp; Farid</em> for Persian).</li>
+            <li>Click the <strong>🌐 language pill</strong> to pick any of the 14 languages or turn on <strong>Bilingual Bridge Mode</strong>.</li>
+            <li>Optional: click the <strong>Install App</strong> icon in Edge’s address bar to pin MuteAid to your desktop.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>💬 Want to Help Test or Give Feedback?</strong><br />
+        MuteAid is a personal passion project built to stay free and helpful for people who need a voice. Try it on your phone or computer — especially in your own language or in <strong>Bilingual Bridge Mode</strong> — and tell me what sounded great or what could be improved! <em>(We’re also preparing the Google Play Store closed test soon — if you have an Android phone and would like to be one of our early Play Store testers, just let me know!)</em>
+      </div>
+
+      <div class="section" style="margin-top:14px;background:#F9FCFD;">
+        <h2 style="font-size:1.05rem;">🔎 Quick Reference Links</h2>
+        <div style="font-size:0.84rem;line-height:1.8;">
+          • <strong>Web App (Apple / Windows / Mac):</strong> <a href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a><br />
+          • <strong>This Project Overview Page:</strong> <a href="https://wkbode-sys.github.io/MuteAid/about.html">https://wkbode-sys.github.io/MuteAid/about.html</a><br />
+          • <strong>Android v2.0.10 Direct APK:</strong> <a href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</a><br />
+          • <strong>Belgium Guide (EN / Vlaams / FR / DE):</strong> <a href="https://wkbode-sys.github.io/MuteAid/belgium.html">https://wkbode-sys.github.io/MuteAid/belgium.html</a><br />
+          • <strong>Privacy Policy (Zero Data Collected):</strong> <a href="https://wkbode-sys.github.io/MuteAid/privacy-policy.html">https://wkbode-sys.github.io/MuteAid/privacy-policy.html</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      MuteAid v2.0.10 • Free, Offline &amp; 100% Private AAC Communication • Created by William Bode •
+      <a href="https://wkbode-sys.github.io/MuteAid/privacy-policy.html">Privacy Policy</a>
+    </footer>
+  </div>
+</body>
+</html>
