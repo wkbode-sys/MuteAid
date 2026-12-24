@@ -5,6 +5,7 @@ window.MuteAidInstantTTS = (() => {
   const CDN_BASE = 'https://cdn.jsdelivr.net/npm/@echogarden/espeak-ng-emscripten@0.3.5/';
   const VOICE_MAP = {
     en: 'en-us',
+    'nl-be': 'nl',
     nl: 'nl',
     fr: 'fr',
     de: 'de',

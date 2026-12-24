@@ -12,7 +12,9 @@
   };
 
   function detectDeviceLang() {
-    const raw = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    const full = (navigator.language || 'en').toLowerCase().replace('_', '-');
+    if (full === 'nl-be') return 'nl-be';
+    const raw = full.slice(0, 2);
     return LANGUAGES.some(l => l.code === raw) ? raw : 'en';
   }
 
@@ -229,11 +231,18 @@
   }
 
   const LOW_CLARITY_VOICE_RE = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|claire|xander|thomas|am[eé]lie|audrey|aur[eé]lie|anna|petra|markus|helena|viktor|katja|conrad|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush|dilara|farid)\b/i;
+  const CRISP_APPLE_VOICE_RE = /\b(samantha|daniel|karen|moira|tessa|nicky|aaron|ellen|dena|arnaud|claire|xander|colette|fenna|maarten|thomas|am[eé]lie|audrey|aur[eé]lie|anna|petra|markus|helena|viktor|katja|conrad|luciana|alice|federica|milena|yuri|tingting|kyoko|yelda|dariush|dilara|farid)\b/i;
 
   function voiceMatchesLang(v, langCode) {
     const vl = (v.lang || '').toLowerCase().replace('_', '-');
     const vn = (v.name || '').toLowerCase();
+    if (langCode === 'nl-be') {
+      return vl === 'nl-be' || /flemish|vlaams|belgi|dena|arnaud|ellen/.test(vn);
+    }
+    if (langCode === 'nl') {
+      if (vl === 'nl-be' || /flemish|vlaams|belgi|dena|arnaud|ellen/.test(vn)) return false;
+      return vl === 'nl' || vl.startsWith('nl-');
+    }
     if (vl === langCode || vl.startsWith(langCode + '-')) return true;
     if (langCode === 'fa' && (vl.startsWith('pes') || /persian|farsi/.test(vn))) return true;
     if (langCode === 'hy' && (vl.startsWith('arm') || /armenian/.test(vn))) return true;
@@ -242,6 +251,9 @@
   }
 
   function missingVoiceHint(langCode) {
+    if (langCode === 'nl-be') {
+      return 'For an authentic Flemish (nl-BE) voice: on Windows/Mac open MuteAid in Microsoft Edge for Microsoft Dena & Arnaud (Dutch – Belgium), or on iPhone/iPad/Mac download "Ellen" under Settings → Accessibility → Spoken Content → Voices → Dutch (Belgium).';
+    }
     if (langCode === 'hy') {
       return 'No Armenian browser voice is installed. Download the free Built-In Offline Armenian Neural Voice (~109 MB) right here in MuteAid — it runs 100% locally in your browser (Edge, Chrome, Safari) with zero accounts or servers!';
     }

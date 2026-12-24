@@ -2,7 +2,8 @@
 window.MuteAidData = (() => {
   const LANGUAGES = [
     { code: 'en', name: 'English', native: 'English', bcp47: 'en-US', flag: '🇬🇧', rtl: false, spaces: true, translit: false },
-    { code: 'nl', name: 'Dutch', native: 'Nederlands', bcp47: 'nl-BE', flag: '🇧🇪', rtl: false, spaces: true, translit: false },
+    { code: 'nl-be', name: 'Flemish (Belgium)', native: 'Vlaams', bcp47: 'nl-BE', flag: '🇧🇪', rtl: false, spaces: true, translit: false },
+    { code: 'nl', name: 'Dutch (Netherlands)', native: 'Nederlands', bcp47: 'nl-NL', flag: '🇳🇱', rtl: false, spaces: true, translit: false },
     { code: 'fr', name: 'French', native: 'Français', bcp47: 'fr-BE', flag: '🇫🇷', rtl: false, spaces: true, translit: false },
     { code: 'de', name: 'German', native: 'Deutsch', bcp47: 'de-DE', flag: '🇩🇪', rtl: false, spaces: true, translit: false },
     { code: 'pt', name: 'Portuguese', native: 'Português', bcp47: 'pt-BR', flag: '🇧🇷', rtl: false, spaces: true, translit: false },
@@ -117,6 +118,8 @@ window.MuteAidData = (() => {
   ].map(row => {
     const obj = {};
     CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
+    const vlsMap = { Hello: 'Goeiedag', Thank: 'Merci', Phone: 'Gsm', Wait: 'Momentje', Receipt: 'Ticketje', Cash: 'Cash' };
+    obj['nl-be'] = vlsMap[obj.en] || obj.nl;
     return obj;
   });
 
@@ -211,6 +214,14 @@ window.MuteAidData = (() => {
   ].map(row => {
     const obj = {};
     CONCEPT_KEYS.forEach((k, i) => obj[k] = row[i]);
+    const vlsPhraseMap = {
+      "I have lost my voice, so I'm using this app to speak.": 'Ik ben mijn stem kwijt, dus ik gebruik deze app om te praten.',
+      "Hold on a second, I'm typing my reply.": 'Een momentje, ik typ mijn antwoord.',
+      'Thank you so much!': 'Heel hard bedankt!',
+      'God bless you!': 'God zegene u!',
+      'I would like...': 'Ik zou graag...'
+    };
+    obj['nl-be'] = vlsPhraseMap[obj.en] || obj.nl;
     return obj;
   });
 
@@ -245,6 +256,14 @@ window.MuteAidData = (() => {
       addStarter: 'Add Starter Phrases', clearAll: 'Clear All', glossary: 'Plain-Language Guide',
       phrasesHint: 'Tap to speak. Tap 🎙️ on any phrase to bank your real voice offline.',
       ctx: { everyday:'Everyday', faith:'Faith', home:'Home', medical:'Medical', food:'Food & Drink', shopping:'Shopping', urgent:'Urgent', feelings:'Feelings', work:'Work' }
+    },
+    'nl-be': {
+      speak: 'Spreek', phrases: 'Zinnen', prep: 'Voorbereiding', history: 'Geschiedenis', settings: 'Instellingen',
+      stop: 'Stop', punct: 'Leestekens:', placeholder: 'Tik op woorden hieronder of typ hier...',
+      all: 'Alles', natural: 'Natuurlijk', quiet: 'Zacht', warm: 'Warm',
+      addStarter: 'Vlaamse startzinnen toevoegen', clearAll: 'Alles wissen', glossary: 'Uitleg & Woordenlijst',
+      phrasesHint: 'Tik om te spreken. Tik op 🎙️ om uw eigen echte stem op te nemen.',
+      ctx: { everyday:'Dagelijks', faith:'Geloof', home:'Thuis', medical:'Medisch', food:'Eten & Drinken', shopping:'Winkelen', urgent:'Dringend', feelings:'Gevoelens', work:'Werk' }
     },
     nl: {
       speak: 'Spreek', phrases: 'Zinnen', prep: 'Voorbereiding', history: 'Geschiedenis', settings: 'Instellingen',
@@ -402,6 +421,55 @@ window.MuteAidData = (() => {
         { text: 'Go to church.', category: 'Faith' }
       ],
       preview: 'Hi, this is how my voice sounds in MuteAid.'
+    },
+    'nl-be': {
+      starters: ['Ik','Goeiedag','Merci','Kan','Mag','Alstublieft','Ja','Nee','Sorry','Waar','Wat','Mijn','Wij','Prijs','Laten'],
+      ctx: {
+        everyday: ['Ik','Goeiedag','Merci','Alstublieft','Ja','Nee','Sorry','stem','kwijt','momentje','typ','goed','oké','help','nu','vandaag','morgen'],
+        faith: ['Prijs','God','Dank','Amen','bidden','gebed','Bijbel','kerk','Heer','Jezus','zegen','zegene','geloof','genade','vrede','liefde','lezen','samen'],
+        home: ['thuis','water','koffie','thee','eten','moe','rust','toilet','gsm','deur','licht','warm','familie','bellen','bericht'],
+        medical: ['dokter','pijn','keel','stem','medicijn','voorschrift','afspraak','apotheek','ziekenhuis','kliniek','allergie','rust','beter','help'],
+        food: ['water','warm','thee','honing','koffie','rekening','menukaart','eten','soep','alstublieft','lekker','betalen'],
+        shopping: ['prijs','hoeveel','kaart','cash','ticketje','zakje','zoeken','maat','kassa','betalen','merci'],
+        urgent: ['Help','Noodgeval','bel','dokter','ziekenwagen','pijn','allergie','nu','stop'],
+        feelings: ['blij','dankbaar','moe','beter','pijn','rustig','goed','oké','liefde'],
+        work: ['werk','vergadering','bericht','klaar','vandaag','morgen','bellen','tijd']
+      },
+      bigrams: {
+        ik: ['ben','heb','wil','kan','ga','bid'],
+        ben: ['mijn','moe','hier','blij','dankbaar'],
+        mijn: ['stem','keel','familie','afspraak','gsm'],
+        stem: ['kwijt'],
+        prijs: ['God'],
+        merci: ['veel','wel'],
+        god: ['zegene','is'],
+        laten: ['we'],
+        we: ['ervoor','samen','bidden'],
+        warm: ['water'],
+        warme: ['thee','koffie']
+      },
+      phrases: [
+        { text: 'Ik ben mijn stem kwijt, dus ik gebruik deze app om te praten.', category: 'Essentials' },
+        { text: 'Een momentje, ik typ mijn antwoord.', category: 'Essentials' },
+        { text: 'Ja', category: 'Essentials' },
+        { text: 'Nee', category: 'Essentials' },
+        { text: 'Heel hard bedankt!', category: 'Essentials' },
+        { text: 'Sorry, kunt u dat nog eens herhalen?', category: 'Essentials' },
+        { text: 'Ik zou graag...', category: 'Starters' },
+        { text: 'Mag ik alstublieft...', category: 'Starters' },
+        { text: 'Ik heb keelpijn en ben mijn stem kwijt.', category: 'Medical' },
+        { text: 'Warm water, alstublieft.', category: 'Food & Drink' },
+        { text: 'Warme thee met honing, alstublieft.', category: 'Food & Drink' },
+        { text: 'Mag ik de rekening, alstublieft?', category: 'Food & Drink' },
+        { text: 'Prijs God!', category: 'Faith' },
+        { text: 'Dank God!', category: 'Faith' },
+        { text: 'Amen!', category: 'Faith' },
+        { text: 'God zegene u!', category: 'Faith' },
+        { text: 'Laten we ervoor bidden.', category: 'Faith' },
+        { text: 'Lees uw Bijbel.', category: 'Faith' },
+        { text: 'Ga naar de kerk.', category: 'Faith' }
+      ],
+      preview: 'Goeiedag, zo klinkt mijn Vlaamse stem in MuteAid.'
     },
     nl: {
       starters: ['Ik','Hallo','Dank','Kun','Mag','Alstublieft','Ja','Nee','Pardon','Waar','Wat','Sorry','Mijn','Wij','Prijs','Laten'],
