@@ -11,7 +11,18 @@
     harvest: 'muteaid_pwa_harvest_v2'
   };
 
+  function detectUrlLang() {
+    try {
+      const p = new URLSearchParams(window.location.search).get('lang');
+      if (!p) return null;
+      const norm = p.trim().toLowerCase().replace('_', '-');
+      return LANGUAGES.some(l => l.code === norm) ? norm : null;
+    } catch { return null; }
+  }
+
   function detectDeviceLang() {
+    const fromUrl = detectUrlLang();
+    if (fromUrl) return fromUrl;
     const full = (navigator.language || 'en').toLowerCase().replace('_', '-');
     if (full === 'nl-be') return 'nl-be';
     const raw = full.slice(0, 2);
@@ -86,8 +97,13 @@
   ];
 
   // App State
+  const urlLang = detectUrlLang();
   const initialLang = detectDeviceLang();
   const savedSettings = loadJson(STORAGE_KEYS.settings, {});
+  if (urlLang) {
+    savedSettings.spokenLang = urlLang;
+    if (!savedSettings.bilingualBridge) savedSettings.homeLang = urlLang;
+  }
   const state = {
     tab: 'speak',
     inputText: '',
@@ -1701,7 +1717,8 @@
       </div>
       <label class="setting-row"><span class="setting-title">Visual Screen Flash on Alert</span><input id="sFlash" type="checkbox" ${state.settings.attentionFlash ? 'checked' : ''} /></label>
 
-      <div class="section-heading">Offline Storage Cleanup</div>
+      <div class="section-heading">Offline Storage Cleanup &amp; Sharing</div>
+      <button id="sOpenShareQr" class="btn-primary" style="width:100%;height:42px;font-size:0.92rem;">📱 Share MuteAid (QR Code for ${escapeHtml(langObj.native)})</button>
       <button id="sOpenCleanup" class="btn-outline" style="width:100%;">🧹 Clean Up Downloaded Voices & Phrases</button>
 
       <div class="section-heading">Personal Vocabulary & Guide</div>
@@ -1807,8 +1824,58 @@
         showToast(`Added "${w}"`);
         render();
       };
+      sheet.querySelector('#sOpenShareQr').onclick = () => openShareQrModal(langCode);
       sheet.querySelector('#sOpenCleanup').onclick = openLanguageCleanupModal;
       sheet.querySelector('#sOpenGlossary').onclick = openGlossaryModal;
+    });
+  }
+
+  function openShareQrModal(selectedKey = state.settings.spokenLang) {
+    const isAndroid = selectedKey === 'android';
+    const isAbout = selectedKey === 'about';
+    const langObj = (!isAndroid && !isAbout) ? getLang(selectedKey) : null;
+    const qrSrc = `promo/qr/qr-${selectedKey}.svg`;
+    const shareUrl = isAndroid
+      ? 'https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk'
+      : isAbout
+      ? 'https://wkbode-sys.github.io/MuteAid/about.html'
+      : `https://wkbode-sys.github.io/MuteAid/?lang=${selectedKey}`;
+    const title = isAndroid
+      ? '🤖 Android App (v2.0.10 APK)'
+      : isAbout
+      ? '📖 Project Overview & Guide'
+      : `${langObj.flag} ${langObj.name}${langObj.name !== langObj.native ? ` (${langObj.native})` : ''}`;
+
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>📱 Share MuteAid (QR Code)</strong>
+        <button id="mClose" class="icon-btn">✕</button>
+      </div>
+      <div class="setting-sub">Let a friend scan this QR code with their phone camera to open MuteAid directly in the chosen language:</div>
+      <div class="h-strip">
+        ${LANGUAGES.map(l => `<button class="chip ${selectedKey === l.code ? 'active' : ''}" data-qrkey="${l.code}">${l.flag} ${l.native}</button>`).join('')}
+        <button class="chip ${isAndroid ? 'active' : ''}" data-qrkey="android">🤖 Android APK</button>
+        <button class="chip ${isAbout ? 'active' : ''}" data-qrkey="about">📖 Overview</button>
+      </div>
+      <div class="card" style="align-items:center;text-align:center;padding:16px;gap:10px;background:#FFFFFF;color:#0B1B2B;">
+        <strong style="font-size:1rem;">${escapeHtml(title)}</strong>
+        <img src="${qrSrc}" alt="QR Code for ${escapeAttr(title)}" style="width:210px;height:210px;display:block;border-radius:10px;" />
+        <div style="font-family:monospace;font-size:0.75rem;word-break:break-all;color:#0E7480;">${escapeHtml(shareUrl)}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="qCopyUrl" class="btn-primary" style="flex:1;height:40px;font-size:0.88rem;">📋 Copy Link</button>
+        <a href="qr.html" target="_blank" class="btn-outline" style="text-decoration:none;height:40px;font-size:0.84rem;">🖨️ All 14 QR Codes</a>
+      </div>
+    `, (sheet) => {
+      sheet.querySelector('#mClose').onclick = closeModal;
+      sheet.querySelectorAll('[data-qrkey]').forEach(b => b.onclick = () => openShareQrModal(b.dataset.qrkey));
+      sheet.querySelector('#qCopyUrl').onclick = () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(shareUrl).then(() => showToast('Link copied!'));
+        } else {
+          showToast(shareUrl);
+        }
+      };
     });
   }
 

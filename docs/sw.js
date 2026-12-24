@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muteaid-pwa-v2.0.13';
+const CACHE_NAME = 'muteaid-pwa-v2.0.14';
 const ESPEAK_CACHE = 'muteaid-neural-espeak-v1';
 const ASSETS = [
   './',

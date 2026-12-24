@@ -135,14 +135,67 @@
 
     .link-card {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       padding: 13px 15px;
       border-radius: 14px;
       border: 1.5px solid var(--border);
       background: #F9FCFD;
       text-decoration: none;
       color: var(--text);
+    }
+
+    .link-card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .link-qr {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .qr-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .qr-tile {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 4px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--navy);
+    }
+
+    .qr-tile img {
+      width: 100%;
+      max-width: 66px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-tile span {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-top: 3px;
+      line-height: 1.15;
     }
 
     .link-card.primary {
@@ -369,7 +422,10 @@
       .screen-fig img { height: 205px; }
       .screen-fig figcaption { font-size: 0.74rem; margin-top: 4px; }
       .links-grid { gap: 8px; }
-      .link-card { padding: 8px 10px; gap: 2px; }
+      .link-card { padding: 8px 10px; gap: 8px; }
+      .link-qr { width: 58px; height: 58px; }
+      .qr-tile img { max-width: 58px; }
+      .qr-tile span { font-size: 0.64rem; }
       .link-title { font-size: 0.88rem; }
       .link-desc { font-size: 0.77rem; }
       .link-url { font-size: 0.7rem; }
@@ -385,6 +441,7 @@
     <div class="no-print-bar">
       <a class="btn-top" href="https://wkbode-sys.github.io/MuteAid/">🔊 Open MuteAid Web App</a>
       <a class="btn-top outline" href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">📱 Download Android APK</a>
+      <a class="btn-top outline" href="qr.html">📱 All 14 QR Codes</a>
       <a class="btn-top outline" href="MuteAid-Project-Overview.pdf">📄 Download PDF Sheet</a>
     </div>
 
@@ -412,24 +469,35 @@
       <p class="lead">Works directly in your browser on iPhone, iPad, Mac, and Windows — or install the native offline Android app:</p>
       <div class="links-grid">
         <a class="link-card primary" href="https://wkbode-sys.github.io/MuteAid/">
-          <span class="link-title">🍎💻 Web App (iPhone, iPad, Mac &amp; Windows)</span>
-          <span class="link-desc">Instant browser &amp; Home Screen app — zero app store needed. Best in Safari (Apple) or Microsoft Edge (Windows/Mac).</span>
-          <span class="link-url">https://wkbode-sys.github.io/MuteAid/</span>
+          <div class="link-card-body">
+            <span class="link-title">🍎💻 Web App (iPhone, iPad, Mac &amp; Windows)</span>
+            <span class="link-desc">Instant browser &amp; Home Screen app — zero app store needed. Best in Safari (Apple) or Microsoft Edge (Windows/Mac).</span>
+            <span class="link-url">https://wkbode-sys.github.io/MuteAid/</span>
+          </div>
+          <img class="link-qr" src="promo/qr/qr-app.svg" alt="QR Code Web App" />
         </a>
         <a class="link-card amber" href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">
-          <span class="link-title">🤖 Android App — Direct Download (v2.0.10 APK)</span>
-          <span class="link-desc">Full native Android app with downloadable offline neural voices (Flemish, Dutch, Persian, German, Armenian &amp; more).</span>
-          <span class="link-url">https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</span>
+          <div class="link-card-body">
+            <span class="link-title">🤖 Android App — Direct Download (v2.0.10 APK)</span>
+            <span class="link-desc">Full native Android app with downloadable offline neural voices (Flemish, Dutch, Persian, German, Armenian &amp; more).</span>
+            <span class="link-url">https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</span>
+          </div>
+          <img class="link-qr" src="promo/qr/qr-android.svg" alt="QR Code Android APK" />
         </a>
         <a class="link-card" href="https://drive.google.com/file/d/1xQ367HZ-uWZjFxkMxinu2SMCTK9zWQMd/view">
-          <span class="link-title">☁️ Android APK Mirror (Google Drive)</span>
-          <span class="link-desc">Alternate one-tap download link if you prefer installing from Google Drive.</span>
-          <span class="link-url">https://drive.google.com/file/d/1xQ367HZ-uWZjFxkMxinu2SMCTK9zWQMd/view</span>
+          <div class="link-card-body">
+            <span class="link-title">☁️ Android APK Mirror (Google Drive)</span>
+            <span class="link-desc">Alternate one-tap download link if you prefer installing from Google Drive.</span>
+            <span class="link-url">https://drive.google.com/file/d/1xQ367HZ-uWZjFxkMxinu2SMCTK9zWQMd/view</span>
+          </div>
         </a>
-        <a class="link-card" href="https://github.com/wkbode-sys/MuteAid/releases/tag/v2.0.10">
-          <span class="link-title">📦 GitHub Project, Release Notes &amp; Belgium Guide</span>
-          <span class="link-desc">Public open release history, source code, and our EN/NL/FR/DE Belgium guide (belgium.html).</span>
-          <span class="link-url">https://github.com/wkbode-sys/MuteAid/releases/tag/v2.0.10</span>
+        <a class="link-card" href="https://wkbode-sys.github.io/MuteAid/belgium.html">
+          <div class="link-card-body">
+            <span class="link-title">🇧🇪 Belgium Guide &amp; All 14 QR Codes</span>
+            <span class="link-desc">Multilingual EN / Vlaams / FR / DE guide (belgium.html) and printable QR share wall (qr.html).</span>
+            <span class="link-url">https://wkbode-sys.github.io/MuteAid/belgium.html</span>
+          </div>
+          <img class="link-qr" src="promo/qr/qr-belgium.svg" alt="QR Code Belgium Guide" />
         </a>
       </div>
     </section>
@@ -541,14 +609,28 @@
         MuteAid is a personal passion project built to stay free and helpful for people who need a voice. Try it on your phone or computer — especially in your own language or in <strong>Bilingual Bridge Mode</strong> — and tell me what sounded great or what could be improved! <em>(We’re also preparing the Google Play Store closed test soon — if you have an Android phone and would like to be one of our early Play Store testers, just let me know!)</em>
       </div>
 
-      <div class="section" style="margin-top:14px;background:#F9FCFD;">
-        <h2 style="font-size:1.05rem;">🔎 Quick Reference Links</h2>
-        <div style="font-size:0.84rem;line-height:1.8;">
-          • <strong>Web App (Apple / Windows / Mac):</strong> <a href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a><br />
-          • <strong>This Project Overview Page:</strong> <a href="https://wkbode-sys.github.io/MuteAid/about.html">https://wkbode-sys.github.io/MuteAid/about.html</a><br />
-          • <strong>Android v2.0.10 Direct APK:</strong> <a href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</a><br />
-          • <strong>Belgium Guide (EN / Vlaams / FR / DE):</strong> <a href="https://wkbode-sys.github.io/MuteAid/belgium.html">https://wkbode-sys.github.io/MuteAid/belgium.html</a><br />
-          • <strong>Privacy Policy (Zero Data Collected):</strong> <a href="https://wkbode-sys.github.io/MuteAid/privacy-policy.html">https://wkbode-sys.github.io/MuteAid/privacy-policy.html</a>
+      <div class="section" style="margin-top:10px;background:#F9FCFD;">
+        <h2 style="font-size:1.02rem;">📱 Scan to Open MuteAid Directly in Any Language (All 14 QR Codes)</h2>
+        <div class="qr-strip">
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=nl-be"><img src="promo/qr/qr-nl-be.svg" alt="QR Vlaams" /><span>🇧🇪 Vlaams</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=nl"><img src="promo/qr/qr-nl.svg" alt="QR Nederlands" /><span>🇳🇱 NL</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=en"><img src="promo/qr/qr-en.svg" alt="QR English" /><span>🇬🇧 English</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=fr"><img src="promo/qr/qr-fr.svg" alt="QR Français" /><span>🇫🇷 Français</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=de"><img src="promo/qr/qr-de.svg" alt="QR Deutsch" /><span>🇩🇪 Deutsch</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=pt"><img src="promo/qr/qr-pt.svg" alt="QR Português" /><span>🇧🇷 PT</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=it"><img src="promo/qr/qr-it.svg" alt="QR Italiano" /><span>🇮🇹 Italiano</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=ru"><img src="promo/qr/qr-ru.svg" alt="QR Русский" /><span>🇷🇺 Русский</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=hy"><img src="promo/qr/qr-hy.svg" alt="QR Հայերեն" /><span>🇦🇲 Հայերեն</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=am"><img src="promo/qr/qr-am.svg" alt="QR አማርኛ" /><span>🇪🇹 አማርኛ</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=zh"><img src="promo/qr/qr-zh.svg" alt="QR 中文" /><span>🇨🇳 中文</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=ja"><img src="promo/qr/qr-ja.svg" alt="QR 日本語" /><span>🇯🇵 日本語</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=tr"><img src="promo/qr/qr-tr.svg" alt="QR Türkçe" /><span>🇹🇷 Türkçe</span></a>
+          <a class="qr-tile" href="https://wkbode-sys.github.io/MuteAid/?lang=fa"><img src="promo/qr/qr-fa.svg" alt="QR فارسی" /><span>🇮🇷 فارسی</span></a>
+        </div>
+        <div style="font-size:0.78rem;margin-top:8px;color:var(--muted);">
+          Printable full-size QR wall: <a href="https://wkbode-sys.github.io/MuteAid/qr.html">https://wkbode-sys.github.io/MuteAid/qr.html</a> •
+          Belgium Guide: <a href="https://wkbode-sys.github.io/MuteAid/belgium.html">belgium.html</a> •
+          Privacy Policy: <a href="https://wkbode-sys.github.io/MuteAid/privacy-policy.html">privacy-policy.html</a>
         </div>
       </div>
     </section>

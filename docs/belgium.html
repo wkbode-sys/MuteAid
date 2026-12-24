@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MuteAid Belgium — Free Apple App &amp; Guide (EN • NL • FR • DE)</title>
-  <meta name="description" content="Free offline AAC & voice app for iPhone, iPad, and iMac users in Belgium — English, Nederlands (Vlaams), Français, and Deutsch." />
+  <title>MuteAid Belgium — Free Apple, Web &amp; Android Guide (v2.0.10 • EN • Vlaams • FR • DE)</title>
+  <meta name="description" content="Free offline AAC & voice app in 14 languages (including distinct Flemish Vlaams nl-BE and Dutch nl-NL) for iPhone, iPad, iMac, Windows, and Android users in Belgium." />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <style>
     @page { size: A4; margin: 7mm; }
@@ -74,8 +74,23 @@
     .cta-box {
       background: var(--teal-soft); border: 2px solid var(--teal);
       border-radius: 10px; padding: 8px 12px; margin: 8px 0 10px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .cta-qr {
+      flex-shrink: 0; background: #fff; border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; text-align: center;
+    }
+    .cta-qr img { width: 64px; height: 64px; display: block; }
+    .cta-qr span { display: block; font-size: 0.62rem; font-weight: 700; color: var(--navy); margin-top: 2px; }
+    .qr-mini-row {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .qr-mini {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 4px; text-align: center; text-decoration: none; color: var(--navy);
+    }
+    .qr-mini img { width: 74px; height: 74px; display: block; margin: 0 auto; }
+    .qr-mini span { display: block; font-size: 0.69rem; font-weight: 700; margin-top: 3px; }
     .cta-url { font-size: 0.95rem; font-weight: 800; color: var(--teal); text-decoration: none; }
     .screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 10px; }
     .screen-card {
@@ -142,10 +157,12 @@
     </div>
     <nav>
       <a href="#en">English</a>
-      <a href="#nl">Nederlands</a>
+      <a href="#nl">Vlaams / NL</a>
       <a href="#fr">Français</a>
       <a href="#de">Deutsch</a>
       <a href="#invites">Invites</a>
+      <a href="about.html">Overview</a>
+      <a href="qr.html">QR Codes</a>
       <a class="launch-btn" href="./">Open MuteAid App</a>
       <a class="pdf-btn" href="MuteAid-Belgium-Apple-EN-NL-FR-DE.pdf" target="_blank">PDF (5 Pages)</a>
     </nav>
@@ -170,13 +187,17 @@
       <div class="banner-wrap"><img src="promo/banner.png" alt="MuteAid Banner" /></div>
 
       <div class="cta-box">
-        <div>
+        <div style="flex:1;">
           <strong>Free Apple &amp; Web App (No App Store Needed):</strong><br />
-          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/?lang=en">https://wkbode-sys.github.io/MuteAid/?lang=en</a>
+          <div style="font-size:0.78rem;margin-top:3px;">
+            <strong>iPhone / iPad:</strong> Safari → Share (□↑) → <strong>Add to Home Screen</strong> &nbsp;•&nbsp;
+            <strong>iMac:</strong> Safari → File → <strong>Add to Dock…</strong>
+          </div>
         </div>
-        <div style="font-size:0.84rem;">
-          <strong>iPhone / iPad:</strong> Safari → Share (□↑) → <strong>Add to Home Screen</strong><br />
-          <strong>iMac / Mac:</strong> Safari → File → <strong>Add to Dock…</strong>
+        <div class="cta-qr">
+          <img src="promo/qr/qr-en.svg" alt="QR Code MuteAid English" />
+          <span>Scan • EN</span>
         </div>
       </div>
 
@@ -191,31 +212,31 @@
         </div>
         <div class="screen-card">
           <img src="promo/screen_languages.png" alt="Multilingual and Bilingual Bridge" />
-          <div class="cap">3. 13 Languages &amp; Bilingual Bridge</div>
+          <div class="cap">3. 14 Languages (Flemish + Dutch) &amp; Bridge</div>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="box">
-          <h3>Built for Multilingual Belgium</h3>
+          <h3>Built for Multilingual Belgium (v2.0.10 • 14 Languages)</h3>
           <ul>
-            <li>Native support for <strong>Nederlands (Vlaams)</strong>, <strong>Français</strong>, <strong>Deutsch</strong>, and <strong>English</strong> (+ 9 more languages).</li>
-            <li><strong>Bilingual Bridge Mode:</strong> Tap words in your home language while your iPhone, iPad, or iMac speaks aloud fluently in Dutch, French, German, or English!</li>
-            <li>100% free, zero ads, zero accounts — works completely offline in hospitals, clinics, or at home.</li>
+            <li>Distinct <strong>🇧🇪 Flemish (Vlaams, nl-BE)</strong> separate from <strong>🇳🇱 Dutch (nl-NL)</strong> — plus <strong>Français</strong>, <strong>Deutsch</strong>, and <strong>English</strong> (+ 9 more languages, all always selectable!).</li>
+            <li><strong>Bilingual Bridge Mode + 1-tap ⇄ Swap:</strong> Read menus, tile subtitles, and starter phrases in your native language while speaking aloud in another!</li>
+            <li>100% free, zero ads, zero accounts — works offline on Apple, Windows/Mac Edge (<em>Dena &amp; Arnaud</em> Flemish voices), and Android (offline <em>Nathalie &amp; RDH</em> Flemish packs).</li>
           </ul>
         </div>
         <div class="box">
-          <h3>5-Minute Apple Tester Checklist</h3>
+          <h3>5-Minute Tester Checklist (Apple, Edge &amp; Android)</h3>
           <ol>
-            <li>Install via <strong>Safari</strong> (Home Screen on iPhone/iPad, or Dock on iMac) and test offline.</li>
-            <li>Test your Belgian language (<strong>NL / FR / DE / EN</strong>) and Apple voices in Settings.</li>
-            <li>Try <strong>Bilingual Bridge Mode</strong> (e.g., NL ↔ FR or DE ↔ FR) and Saved Phrases language tabs.</li>
-            <li>Record a real voice clip (mic icon), test <strong>Show Large (180° flip)</strong>, <strong>Draw Pad</strong> &amp; <strong>Pronunciation</strong>.</li>
+            <li>Install via <strong>Safari</strong> (Home Screen on iPhone/iPad, Dock on iMac) or <strong>Edge</strong> on Windows/Mac — Android APK also at <code>releases/tag/v2.0.10</code>.</li>
+            <li>Test <strong>Flemish (Vlaams)</strong> vs. <strong>Dutch (NL)</strong>, <strong>FR</strong>, <strong>DE</strong>, or <strong>EN</strong> voices in Settings.</li>
+            <li>Try <strong>Bilingual Bridge Mode</strong> (e.g., Vlaams ↔ FR or DE ↔ FR) with the 1-tap <strong>⇄ Swap</strong> button.</li>
+            <li>Record a real voice clip (🎙️), test <strong>Show Large (180° flip)</strong>, <strong>Draw Pad</strong> &amp; <strong>Pronunciation</strong>.</li>
           </ol>
         </div>
       </div>
     </div>
-    <div class="footer-note">MuteAid Belgium • Free, Open Source &amp; Private • https://wkbode-sys.github.io/MuteAid/</div>
+    <div class="footer-note">MuteAid Belgium v2.0.10 • 14 Languages • Web: https://wkbode-sys.github.io/MuteAid/ • Android APK: https://github.com/wkbode-sys/MuteAid/releases/tag/v2.0.10</div>
   </section>
 
   <!-- PAGE 2: DUTCH / FLEMISH (NEDERLANDS - BELGIE) -->
@@ -223,54 +244,58 @@
     <div class="hero">
       <img class="icon" src="promo/icon.png" alt="MuteAid icoon" />
       <div>
-        <h1><span class="lang-tag">NL</span>Help MuteAid testen op iPhone, iPad &amp; iMac (België)</h1>
+        <h1><span class="lang-tag">VL / NL</span>Help MuteAid testen in België (iPhone, iPad, iMac &amp; Android)</h1>
         <p class="tagline">Jouw stem via je toestel. Word gehoord. • Van toestel naar oor, verbonden door het hart</p>
         <div class="pill-row">
           <span class="pill">100% Gratis voor altijd</span>
           <span class="pill">Werkt 100% offline</span>
-          <span class="pill">Geen reclame of dataverzameling</span>
-          <span class="pill">Vlaams (nl-BE) • Frans • Duits • Engels</span>
+          <span class="pill">Apart 🇧🇪 Vlaams (nl-BE) &amp; 🇳🇱 Nederlands</span>
+          <span class="pill">14 Talen • Geen reclame of tracking</span>
         </div>
       </div>
     </div>
     <div class="body-pad">
-      <p style="margin:0 0 8px;"><strong>MuteAid</strong> is een volledig gratis, privacyvriendelijke spraak- en communicatieapp (AAC) voor iedereen die tijdelijk of blijvend zijn stem verliest. Alles blijft <strong>enkel op jouw toestel</strong> — geen account, geen abonnement en geen App Store nodig.</p>
+      <p style="margin:0 0 8px;"><strong>MuteAid (v2.0.10)</strong> is een volledig gratis, privacyvriendelijke spraak- en communicatieapp (AAC) voor iedereen die tijdelijk of blijvend zijn stem verliest. Alles blijft <strong>enkel op jouw toestel</strong> — geen account, geen abonnement en geen App Store nodig.</p>
 
       <div class="cta-box">
-        <div>
-          <strong>Open gratis in Safari (in 15 seconden geïnstalleerd):</strong><br />
-          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        <div style="flex:1;">
+          <strong>Open gratis in Safari of Edge (direct in het Vlaams):</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/?lang=nl-be">https://wkbode-sys.github.io/MuteAid/?lang=nl-be</a>
+          <div style="font-size:0.78rem;margin-top:3px;">
+            <strong>iPhone / iPad:</strong> Safari → Deel (□↑) → <strong>Zet op beginscherm</strong> &nbsp;•&nbsp;
+            <strong>iMac:</strong> Archief → <strong>Voeg toe aan Dock…</strong>
+          </div>
         </div>
-        <div style="font-size:0.84rem;">
-          <strong>iPhone / iPad:</strong> Safari → Deel (□↑) → <strong>Zet op beginscherm</strong><br />
-          <strong>iMac / Mac:</strong> Safari → Archief → <strong>Voeg toe aan Dock…</strong>
+        <div class="cta-qr">
+          <img src="promo/qr/qr-nl-be.svg" alt="QR Code MuteAid Vlaams" />
+          <span>Scan • Vlaams</span>
         </div>
       </div>
 
-      <h2 class="section-title">Zo gebruik je MuteAid in het Nederlands (Vlaams)</h2>
+      <h2 class="section-title">Zo gebruik je MuteAid in het Vlaams (🇧🇪 nl-BE) — apart van Nederlands (🇳🇱 nl-NL)</h2>
       <div class="grid-2">
         <div class="box">
-          <h3>1. Direct in het Nederlands &amp; Vlaamse stem</h3>
+          <h3>1. Echte Vlaamse stemmen &amp; Vlaamse woordenschat</h3>
           <ul>
-            <li>Staat je iPhone, iPad of iMac op Nederlands? Dan opent MuteAid <strong>automatisch in het Nederlands</strong>. Of tik linksboven op de taalknop → kies <strong>Nederlands</strong>.</li>
-            <li>Ga naar <strong>Instellingen → Voice &amp; Speech</strong> en kies een natuurlijke Apple-stem zoals <strong>Ellen (Vlaams, nl-BE)</strong>, <strong>Claire</strong>, <strong>Xander</strong> of <strong>Siri</strong>.</li>
-            <li><em>Tip:</em> via iPhone-instellingen → <em>Toegankelijkheid → Gesproken materiaal → Stemmen → Nederlands (België)</em> kan je een extra heldere verbeterde stem downloaden.</li>
+            <li>Kies linksboven <strong>🇧🇪 Vlaams (Flemish, nl-BE)</strong> voor eigen Vlaamse zinnen (<em>Goeiedag, Merci, Gsm, Voorschrift, Ticketje</em>) — apart van <strong>🇳🇱 Nederlands (nl-NL)</strong>!</li>
+            <li><strong>Apple:</strong> kiest automatisch <strong>Ellen (Vlaams, nl-BE)</strong> (tip: download <em>Ellen Verbeterd/Premium</em> onder <em>Instellingen → Toegankelijkheid → Gesproken materiaal → Stemmen → Nederlands (België)</em>).</li>
+            <li><strong>Windows/Mac Edge:</strong> natuurlijke stemmen <strong>Dena &amp; Arnaud (nl-BE)</strong>. <strong>Android:</strong> offline neurale stemmen <strong>Nathalie</strong> (vrouw) &amp; <strong>RDH</strong> (man)!</li>
           </ul>
         </div>
         <div class="box">
-          <h3>2. Tweetalige Brug (ideaal voor België!)</h3>
+          <h3>2. Tweetalige Brug + 1-tik ⇄ wisselknop</h3>
           <ul>
-            <li>In Brussel, Wallonië of bij een anderstalige arts? Tik linksboven op de taalknop en zet <strong>Bilingual Bridge Mode</strong> aan.</li>
-            <li>Kies als thuistaal <strong>Nederlands</strong> en als spreektaal bv. <strong>Français</strong>, <strong>Deutsch</strong> of <strong>English</strong>.</li>
-            <li>Onder elk woord op het scherm zie je de Nederlandse betekenis — wanneer je tikt, spreekt je toestel het vloeiend uit in de taal van je gesprekspartner!</li>
+            <li>In Brussel, Wallonië of bij een anderstalige dokter? Tik linksboven op de taalknop en zet <strong>Bilingual Bridge Mode</strong> aan.</li>
+            <li>Kies als <strong>leestaal</strong> bv. <strong>Vlaams</strong> en als <strong>spreektaal</strong> bv. <strong>Français</strong>, <strong>Deutsch</strong> of <strong>English</strong> (met een <strong>⇄ wisselknop</strong> om direct om te keren!).</li>
+            <li>Onder elk woord én elke startzin zie je de Vlaamse betekenis — wanneer je tikt, spreekt je toestel het vloeiend uit in de andere taal!</li>
           </ul>
         </div>
         <div class="box">
           <h3>3. Snelle Zinnen &amp; je eigen echte stem opnemen</h3>
           <ul>
-            <li>Open het tabblad <strong>Zinnen</strong> en tik op <strong>Startzinnen toevoegen (Nederlands)</strong> voor direct bruikbare zinnen (Dagelijks, Medisch, Eten &amp; Drinken, Geloof).</li>
-            <li>Heb je zinnen in meerdere talen? Je actieve taal staat altijd <strong>bovenaan</strong>, met taal-tabs om snel te filteren.</li>
-            <li>Tik op het microfoontje naast een zin om <strong>je eigen echte stem offline op te nemen</strong> (Message Banking) zolang je nog kan spreken!</li>
+            <li>Open het tabblad <strong>Zinnen</strong> en tik op <strong>Vlaamse startzinnen toevoegen</strong> voor direct bruikbare zinnen (Dagelijks, Medisch, Eten &amp; Drinken, Geloof).</li>
+            <li>Je actieve taal staat altijd <strong>bovenaan</strong>, met taal-tabs om snel te filteren.</li>
+            <li>Tik op 🎙️ naast een zin om <strong>je eigen echte stem offline op te nemen</strong> (Message Banking) — en ruim ongebruikte stemmen op via <strong>🧹 Opslag opruimen</strong>!</li>
           </ul>
         </div>
         <div class="box">
@@ -279,20 +304,19 @@
             <li><strong>Aandachtsbel:</strong> zacht belletje + schermflits om beleefd iemands aandacht te trekken.</li>
             <li><strong>Groot tonen:</strong> reuzegrote letters op volledig scherm met <strong>180°-draaiknop</strong> en 3 contrastmodi.</li>
             <li><strong>Schrijf- en tekenblok:</strong> schrijf snel met je vinger of <strong>Apple Pencil</strong>.</li>
-            <li><strong>Uitspraak &amp; Nadruk (Instellingen):</strong> leer MuteAid moeilijke namen of woorden trager en duidelijker uit te spreken, <strong>zonder de spelling op het scherm te veranderen</strong>.</li>
+            <li><strong>Uitspraak &amp; Nadruk (Instellingen):</strong> leer MuteAid moeilijke namen of woorden trager en duidelijker uit te spreken, <strong>zonder de spelling te veranderen</strong>.</li>
           </ul>
         </div>
       </div>
 
       <div class="highlight">
         <strong>Wat we graag van jou horen (korte test-feedback):</strong><br />
-        1) Ging het installeren via Safari op je iPhone, iPad of iMac vlot? &nbsp;
-        2) Klinken de Nederlandse/Vlaamse knoppen, woordvoorspellingen en zinnen natuurlijk? &nbsp;
-        3) Welke Apple-stem (bv. Ellen of Claire) klinkt het best? &nbsp;
-        4) Werkten eigen stem opnemen, Groot tonen (180°), Tekenblok en de Tweetalige Brug goed?
+        1) Ging het installeren via Safari / Edge vlot? &nbsp;
+        2) Klinken de aparte <strong>Vlaamse</strong> stemmen (Ellen / Dena / Arnaud, of Nathalie &amp; RDH op Android) en zinnen natuurlijk? &nbsp;
+        3) Werkten de <strong>Tweetalige Brug (⇄)</strong>, eigen stem opnemen (🎙️), Groot tonen (180°) en Tekenblok goed?
       </div>
     </div>
-    <div class="footer-note">MuteAid België • Gratis, offline &amp; 100% privé • https://wkbode-sys.github.io/MuteAid/</div>
+    <div class="footer-note">MuteAid België v2.0.10 • 14 Talen (apart Vlaams &amp; Nederlands) • https://wkbode-sys.github.io/MuteAid/</div>
   </section>
 
   <!-- PAGE 3: FRENCH (FRANCAIS - BELGIQUE) -->
@@ -305,8 +329,8 @@
         <div class="pill-row">
           <span class="pill">100% Gratuit pour toujours</span>
           <span class="pill">100% Hors ligne</span>
-          <span class="pill">Zéro pub • Zéro collecte de données</span>
-          <span class="pill">Français • Néerlandais • Allemand • Anglais</span>
+          <span class="pill">14 Langues (Flamand &amp; Néerlandais séparés)</span>
+          <span class="pill">Zéro pub • Zéro tracking</span>
         </div>
       </div>
     </div>
@@ -314,13 +338,17 @@
       <p style="margin:0 0 8px;"><strong>MuteAid</strong> est une application gratuite de communication alternative (CAA) et de synthèse vocale pour toute personne ayant perdu la voix temporairement ou durablement. Tout reste <strong>100% privé sur votre appareil</strong> — sans compte, sans abonnement et sans passer par l’App Store.</p>
 
       <div class="cta-box">
-        <div>
-          <strong>Ouvrez gratuitement dans Safari (installé en 15 secondes) :</strong><br />
-          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        <div style="flex:1;">
+          <strong>Ouvrez gratuitement dans Safari (directement en français) :</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/?lang=fr">https://wkbode-sys.github.io/MuteAid/?lang=fr</a>
+          <div style="font-size:0.78rem;margin-top:3px;">
+            <strong>iPhone / iPad :</strong> Safari → Partager (□↑) → <strong>Sur l’écran d’accueil</strong> &nbsp;•&nbsp;
+            <strong>iMac :</strong> Fichier → <strong>Ajouter au Dock…</strong>
+          </div>
         </div>
-        <div style="font-size:0.84rem;">
-          <strong>iPhone / iPad :</strong> Safari → Partager (□↑) → <strong>Sur l’écran d’accueil</strong><br />
-          <strong>iMac / Mac :</strong> Safari → Fichier → <strong>Ajouter au Dock…</strong>
+        <div class="cta-qr">
+          <img src="promo/qr/qr-fr.svg" alt="QR Code MuteAid Français" />
+          <span>Scan • FR</span>
         </div>
       </div>
 
@@ -335,11 +363,11 @@
           </ul>
         </div>
         <div class="box">
-          <h3>2. Pont Bilingue (idéal en Belgique !)</h3>
+          <h3>2. Pont Bilingue + inversion rapide ⇄</h3>
           <ul>
-            <li>À Bruxelles, en Flandre, en Communauté germanophone ou chez un médecin néerlandophone ? Activez <strong>Bilingual Bridge Mode</strong> dans le menu de langue.</li>
-            <li>Choisissez votre langue maternelle (<strong>Français</strong>) et la langue parlée (ex. <strong>Nederlands</strong>, <strong>Deutsch</strong> ou <strong>English</strong>).</li>
-            <li>Chaque tuile affiche le mot en français en dessous, et votre appareil le prononce clairement dans la langue de votre interlocuteur !</li>
+            <li>À Bruxelles, en Flandre ou en Communauté germanophone ? Activez <strong>Bilingual Bridge Mode</strong> dans le menu de langue.</li>
+            <li>Choisissez une <strong>langue de lecture</strong> (<strong>Français</strong>) et une <strong>langue parlée</strong> différente (<strong>🇧🇪 Flamand / Vlaams</strong>, <strong>🇳🇱 Néerlandais</strong>, <strong>Deutsch</strong> ou <strong>English</strong>), avec bouton <strong>⇄</strong> pour inverser en un clic !</li>
+            <li>Chaque tuile et phrase affiche la traduction en français en dessous, et votre appareil parle clairement dans l’autre langue !</li>
           </ul>
         </div>
         <div class="box">
@@ -382,8 +410,8 @@
         <div class="pill-row">
           <span class="pill">100% Kostenlos für immer</span>
           <span class="pill">100% Offline nutzbar</span>
+          <span class="pill">14 Sprachen (Flämisch &amp; Niederländisch getrennt)</span>
           <span class="pill">Keine Werbung • Kein Tracking</span>
-          <span class="pill">Deutsch • Französisch • Niederländisch • Englisch</span>
         </div>
       </div>
     </div>
@@ -391,13 +419,17 @@
       <p style="margin:0 0 8px;"><strong>MuteAid</strong> ist eine komplett kostenlose, datenschutzfreundliche Kommunikations- und Sprach-App (UK / AAC) für alle, die ihre Stimme vorübergehend oder dauerhaft verloren haben. Alle Daten bleiben <strong>ausschließlich auf deinem Gerät</strong> — ohne Konto, ohne Abo und ohne App Store.</p>
 
       <div class="cta-box">
-        <div>
-          <strong>Kostenlos in Safari öffnen (in 15 Sekunden installiert):</strong><br />
-          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/">https://wkbode-sys.github.io/MuteAid/</a>
+        <div style="flex:1;">
+          <strong>Kostenlos in Safari öffnen (direkt auf Deutsch):</strong><br />
+          <a class="cta-url" href="https://wkbode-sys.github.io/MuteAid/?lang=de">https://wkbode-sys.github.io/MuteAid/?lang=de</a>
+          <div style="font-size:0.78rem;margin-top:3px;">
+            <strong>iPhone / iPad:</strong> Safari → Teilen (□↑) → <strong>Zum Home-Bildschirm</strong> &nbsp;•&nbsp;
+            <strong>iMac:</strong> Ablage → <strong>Zum Dock hinzufügen…</strong>
+          </div>
         </div>
-        <div style="font-size:0.84rem;">
-          <strong>iPhone / iPad:</strong> Safari → Teilen (□↑) → <strong>Zum Home-Bildschirm</strong><br />
-          <strong>iMac / Mac:</strong> Safari → Ablage → <strong>Zum Dock hinzufügen…</strong>
+        <div class="cta-qr">
+          <img src="promo/qr/qr-de.svg" alt="QR Code MuteAid Deutsch" />
+          <span>Scan • DE</span>
         </div>
       </div>
 
@@ -412,11 +444,11 @@
           </ul>
         </div>
         <div class="box">
-          <h3>2. Zweisprachige Brücke (perfekt für Belgien!)</h3>
+          <h3>2. Zweisprachige Brücke + 1-Klick ⇄ Tausch</h3>
           <ul>
             <li>In der Wallonie, in Brüssel oder Flandern unterwegs? Aktiviere im Sprachmenü den <strong>Bilingual Bridge Mode</strong>.</li>
-            <li>Wähle als Heimatsprache <strong>Deutsch</strong> und als Ausgabesprache z. B. <strong>Français</strong>, <strong>Nederlands</strong> oder <strong>English</strong>.</li>
-            <li>Unter jedem Wort erscheint die deutsche Bedeutung — beim Antippen spricht dein Gerät den Satz klar in der Sprache deines Gegenübers!</li>
+            <li>Wähle eine <strong>Lesesprache</strong> (<strong>Deutsch</strong>) und eine andere <strong>Ausgabesprache</strong> (<strong>Français</strong>, <strong>🇧🇪 Flämisch / Vlaams</strong>, <strong>🇳🇱 Niederländisch</strong> oder <strong>English</strong>) — mit <strong>⇄</strong> blitzschnell tauschbar!</li>
+            <li>Unter jedem Wort und Startsatz erscheint die deutsche Bedeutung — beim Antippen spricht dein Gerät klar in der anderen Sprache!</li>
           </ul>
         </div>
         <div class="box">
@@ -467,15 +499,15 @@
               <strong class="title">English (Belgium)</strong>
               <button class="copy-btn" onclick="copyInvite('inv-en', this)">Copy</button>
             </div>
-            <div id="inv-en">Hi! Would you help test my free offline voice app <strong>MuteAid</strong> on your iPhone, iPad, or iMac? It supports <strong>Dutch (Flemish), French, German &amp; English</strong> (plus 9 more languages), with zero ads and zero data collection. Open <strong>https://wkbode-sys.github.io/MuteAid/</strong> in Safari → Share (□↑) → Add to Home Screen (or File → Add to Dock on Mac). Info sheet: https://wkbode-sys.github.io/MuteAid/belgium.html</div>
+            <div id="inv-en">Hi! Would you help test my free offline voice app <strong>MuteAid (v2.0.10)</strong> on your iPhone, iPad, iMac, Windows PC, or Android? It supports <strong>14 languages</strong> — including distinct <strong>Flemish (Vlaams), Dutch, French, German &amp; English</strong> + Bilingual Bridge Mode (with 1-tap swap), zero ads, and zero tracking. Web/Apple: <strong>https://wkbode-sys.github.io/MuteAid/</strong> • Belgium Guide: https://wkbode-sys.github.io/MuteAid/belgium.html • Android APK: https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk</div>
           </div>
 
           <div class="invite-card" lang="nl-BE">
             <div class="invite-head">
-              <strong class="title">Nederlands (België / Vlaams)</strong>
+              <strong class="title">Vlaams / Nederlands (België)</strong>
               <button class="copy-btn" onclick="copyInvite('inv-nl', this)">Kopieer</button>
             </div>
-            <div id="inv-nl">Hallo! Wil je mijn gratis offline spraakapp <strong>MuteAid</strong> even testen op je iPhone, iPad of iMac? Ze helpt mensen die hun stem kwijt zijn, werkt <strong>100% offline</strong> (zonder reclame of dataverzameling) en ondersteunt <strong>Nederlands, Frans, Duits &amp; Engels</strong> + Tweetalige Brug! Open in Safari: <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Deel (□↑) → Zet op beginscherm (op Mac: Archief → Voeg toe aan Dock). Uitleg: https://wkbode-sys.github.io/MuteAid/belgium.html#nl</div>
+            <div id="inv-nl">Goeiedag! Wil je mijn gratis offline spraakapp <strong>MuteAid (v2.0.10)</strong> even testen op je iPhone, iPad, iMac, pc of Android? Ze werkt <strong>100% offline</strong> zonder reclame of tracking en biedt <strong>14 talen</strong> — nu met apart <strong>🇧🇪 Vlaams (nl-BE)</strong> én <strong>🇳🇱 Nederlands</strong>, Frans, Duits, Engels + Tweetalige Brug! Apple/Web: <strong>https://wkbode-sys.github.io/MuteAid/</strong> • Uitleg: https://wkbode-sys.github.io/MuteAid/belgium.html#nl</div>
           </div>
 
           <div class="invite-card" lang="fr-BE">
@@ -483,7 +515,7 @@
               <strong class="title">Français (Belgique)</strong>
               <button class="copy-btn" onclick="copyInvite('inv-fr', this)">Copier</button>
             </div>
-            <div id="inv-fr">Bonjour ! Pourrais-tu m’aider à tester mon application vocale gratuite <strong>MuteAid</strong> sur ton iPhone, iPad ou iMac ? Elle aide les personnes ayant perdu la voix, fonctionne <strong>100% hors ligne</strong> (sans pub ni collecte de données) et gère le <strong>français, néerlandais, allemand &amp; anglais</strong> + le Pont Bilingue ! Ouvre dans Safari : <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Partager (□↑) → Sur l’écran d’accueil (Mac : Fichier → Ajouter au Dock). Guide : https://wkbode-sys.github.io/MuteAid/belgium.html#fr</div>
+            <div id="inv-fr">Bonjour ! Pourrais-tu tester mon application vocale gratuite <strong>MuteAid (v2.0.10)</strong> sur iPhone, iPad, iMac, PC ou Android ? Elle fonctionne <strong>100% hors ligne</strong> (sans pub ni tracking) en <strong>14 langues</strong> — français, <strong>flamand (Vlaams)</strong>, néerlandais, allemand &amp; anglais + Pont Bilingue (⇄) ! Apple/Web : <strong>https://wkbode-sys.github.io/MuteAid/</strong> • Guide : https://wkbode-sys.github.io/MuteAid/belgium.html#fr</div>
           </div>
 
           <div class="invite-card" lang="de-BE">
@@ -491,12 +523,36 @@
               <strong class="title">Deutsch (Belgien / Ostbelgien)</strong>
               <button class="copy-btn" onclick="copyInvite('inv-de', this)">Kopieren</button>
             </div>
-            <div id="inv-de">Hallo! Möchtest du meine kostenlose Offline-Sprach-App <strong>MuteAid</strong> auf deinem iPhone, iPad oder iMac testen? Sie hilft Menschen ohne Stimme, funktioniert <strong>100% offline</strong> (ohne Werbung oder Datensammlung) und unterstützt <strong>Deutsch, Französisch, Niederländisch &amp; Englisch</strong> + Zweisprachige Brücke! In Safari öffnen: <strong>https://wkbode-sys.github.io/MuteAid/</strong> → Teilen (□↑) → Zum Home-Bildschirm (Mac: Ablage → Zum Dock hinzufügen). Anleitung: https://wkbode-sys.github.io/MuteAid/belgium.html#de</div>
+            <div id="inv-de">Hallo! Möchtest du meine kostenlose Offline-Sprach-App <strong>MuteAid (v2.0.10)</strong> auf iPhone, iPad, iMac, PC oder Android testen? Sie funktioniert <strong>100% offline</strong> (ohne Werbung/Tracking) in <strong>14 Sprachen</strong> — Deutsch, Französisch, <strong>Flämisch (Vlaams)</strong>, Niederländisch &amp; Englisch + Zweisprachige Brücke (⇄)! Apple/Web: <strong>https://wkbode-sys.github.io/MuteAid/</strong> • Anleitung: https://wkbode-sys.github.io/MuteAid/belgium.html#de</div>
           </div>
         </div>
       </div>
+
+      <h2 class="section-title">📱 Scan-to-Share QR Codes (Open Directly in Each Language)</h2>
+      <div class="qr-mini-row">
+        <a class="qr-mini" href="https://wkbode-sys.github.io/MuteAid/?lang=nl-be">
+          <img src="promo/qr/qr-nl-be.svg" alt="QR Vlaams" />
+          <span>🇧🇪 Vlaams (BE)</span>
+        </a>
+        <a class="qr-mini" href="https://wkbode-sys.github.io/MuteAid/?lang=fr">
+          <img src="promo/qr/qr-fr.svg" alt="QR Français" />
+          <span>🇫🇷 Français</span>
+        </a>
+        <a class="qr-mini" href="https://wkbode-sys.github.io/MuteAid/?lang=de">
+          <img src="promo/qr/qr-de.svg" alt="QR Deutsch" />
+          <span>🇩🇪 Deutsch</span>
+        </a>
+        <a class="qr-mini" href="https://wkbode-sys.github.io/MuteAid/?lang=en">
+          <img src="promo/qr/qr-en.svg" alt="QR English" />
+          <span>🇬🇧 English</span>
+        </a>
+        <a class="qr-mini" href="https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk">
+          <img src="promo/qr/qr-android.svg" alt="QR Android APK" />
+          <span>🤖 Android APK</span>
+        </a>
+      </div>
     </div>
-    <div class="footer-note">MuteAid Belgium • Web Guide: https://wkbode-sys.github.io/MuteAid/belgium.html • Privacy: https://wkbode-sys.github.io/MuteAid/privacy-policy.html</div>
+    <div class="footer-note">MuteAid Belgium v2.0.10 • All 14 QR Codes: https://wkbode-sys.github.io/MuteAid/qr.html • Privacy: https://wkbode-sys.github.io/MuteAid/privacy-policy.html</div>
   </section>
 
   <script>

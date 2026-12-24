@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuteAid — Shareable QR Codes for All 14 Languages &amp; Downloads</title>
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <style>
+    :root { --navy: #0B1B2B; --teal: #0E7480; --teal-soft: #E0F3F4; --bg: #F4F8F9; --border: #D5E3E8; --muted: #4D6270; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--navy); }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 20px 16px 40px; }
+    .hero {
+      background: linear-gradient(135deg, #091822 0%, #0E3B46 58%, #0E7480 100%);
+      color: #fff; border-radius: 18px; padding: 18px 22px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .hero-left { display: flex; align-items: center; gap: 14px; }
+    .hero img { width: 56px; height: 56px; border-radius: 14px; }
+    .hero h1 { margin: 0; font-size: 1.45rem; }
+    .hero p { margin: 3px 0 0; font-size: 0.9rem; color: #C5F0EE; }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 10px;
+      text-decoration: none; font-weight: 600; font-size: 0.84rem; cursor: pointer; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14); color: #fff;
+    }
+    .btn.solid { background: #5ADAD3; color: #003638; border-color: transparent; }
+    h2 { margin: 22px 0 10px; font-size: 1.12rem; color: var(--teal); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+    .qr-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      box-shadow: 0 3px 10px rgba(11,27,43,0.04); break-inside: avoid;
+    }
+    .qr-card.highlight { border-color: var(--teal); background: #F5FCFC; }
+    .qr-card img { width: 156px; height: 156px; display: block; border-radius: 8px; }
+    .qr-name { font-weight: 700; font-size: 0.94rem; }
+    .qr-sub { font-size: 0.74rem; color: var(--muted); word-break: break-all; }
+    .qr-btns { display: flex; gap: 6px; margin-top: 2px; }
+    .mini-btn {
+      border: 1px solid var(--border); background: #F4F8F9; color: var(--navy); border-radius: 7px;
+      padding: 4px 8px; font-size: 0.74rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    @media print {
+      body { background: #fff; }
+      .hero-actions, .qr-btns { display: none !important; }
+      .grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+      .qr-card img { width: 118px; height: 118px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-left">
+        <img src="promo/icon.png" alt="MuteAid" />
+        <div>
+          <h1>MuteAid — Shareable QR Codes (All 14 Languages)</h1>
+          <p>Point any phone camera at a QR code to open MuteAid directly in that exact language — 100% free &amp; offline.</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn solid" href="./">🔊 Open App</a>
+        <a class="btn" href="about.html">📖 Overview</a>
+        <a class="btn" href="belgium.html">🇧🇪 Belgium Guide</a>
+        <button class="btn" onclick="window.print()">🖨️ Print Sheet</button>
+      </div>
+    </header>
+
+    <h2>📱 Main App &amp; Guides</h2>
+    <div id="mainGrid" class="grid"></div>
+
+    <h2>🌍 Per-Language Direct-Open QR Codes (All 14 Languages)</h2>
+    <div id="langGrid" class="grid"></div>
+  </div>
+
+  <script>
+    const MAIN_CARDS = [
+      { key: 'app', name: '🍎💻 MuteAid Web App (Auto Language)', url: 'https://wkbode-sys.github.io/MuteAid/', highlight: true },
+      { key: 'android', name: '🤖 Android App (v2.0.10 Direct APK)', url: 'https://github.com/wkbode-sys/MuteAid/releases/download/v2.0.10/MuteAid-v2.0.10.apk', highlight: true },
+      { key: 'about', name: '📖 Project Overview & Links', url: 'https://wkbode-sys.github.io/MuteAid/about.html' },
+      { key: 'belgium', name: '🇧🇪 Belgium Guide (EN/VL/FR/DE)', url: 'https://wkbode-sys.github.io/MuteAid/belgium.html' }
+    ];
+
+    const LANG_CARDS = [
+      { key: 'nl-be', name: '🇧🇪 Flemish (Vlaams • nl-BE)', highlight: true },
+      { key: 'nl',    name: '🇳🇱 Dutch (Nederlands • nl-NL)' },
+      { key: 'en',    name: '🇬🇧 English' },
+      { key: 'fr',    name: '🇫🇷 French (Français)' },
+      { key: 'de',    name: '🇩🇪 German (Deutsch)' },
+      { key: 'pt',    name: '🇧🇷 Portuguese (Português)' },
+      { key: 'it',    name: '🇮🇹 Italian (Italiano)' },
+      { key: 'ru',    name: '🇷🇺 Russian (Русский)' },
+      { key: 'hy',    name: '🇦🇲 Armenian (Հայերեն)' },
+      { key: 'am',    name: '🇪🇹 Amharic (አማርኛ)' },
+      { key: 'zh',    name: '🇨🇳 Chinese (中文)' },
+      { key: 'ja',    name: '🇯🇵 Japanese (日本語)' },
+      { key: 'tr',    name: '🇹🇷 Turkish (Türkçe)' },
+      { key: 'fa',    name: '🇮🇷 Persian (فارسی • Farsi)' }
+    ].map(x => ({ ...x, url: `https://wkbode-sys.github.io/MuteAid/?lang=${x.key}` }));
+
+    function renderCards(el, list) {
+      el.innerHTML = list.map(c => `
+        <div class="qr-card ${c.highlight ? 'highlight' : ''}">
+          <div class="qr-name">${c.name}</div>
+          <img src="promo/qr/qr-${c.key}.svg" alt="QR Code for ${c.name}" />
+          <div class="qr-sub">${c.url.replace('https://', '')}</div>
+          <div class="qr-btns">
+            <a class="mini-btn" href="${c.url}" target="_blank">Open</a>
+            <button class="mini-btn" onclick="copyUrl('${c.url}', this)">Copy</button>
+            <a class="mini-btn" href="promo/qr/qr-${c.key}.svg" download="MuteAid-QR-${c.key}.svg">SVG ↓</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyUrl(url, btn) {
+      navigator.clipboard?.writeText(url).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '✓ Copied';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    }
+
+    renderCards(document.getElementById('mainGrid'), MAIN_CARDS);
+    renderCards(document.getElementById('langGrid'), LANG_CARDS);
+  </script>
+</body>
+</html>
